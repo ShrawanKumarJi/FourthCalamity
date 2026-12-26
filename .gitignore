@@ -1,0 +1,96 @@
+# ==========================================
+# Unreal Engine 5.5
+# ==========================================
+Binaries/
+Build/*
+!Build/.gitkeep
+DerivedDataCache/
+Intermediate/
+Saved/
+*.VC.db
+*.opensdf
+*.opendb
+*.sdf
+*.sln
+*.suo
+*.xcworkspace
+*.xcodeproj
+*.log
+*.pdb
+*.obj
+*.pch
+*.idb
+*.ilk
+*.exp
+*.lib
+*.dll
+*.dylib
+*.so
+*.exe
+*.app
+*.ipa
+*.apk
+
+# Keep .uproject, Config/, Source/, Content/, Plugins source
+!Source/**/*.cpp
+!Source/**/*.h
+!Source/**/*.cs
+
+# Unreal user/local overrides
+Config/User*.ini
+Saved/Config/
+
+# Visual Studio / Rider / VS Code local files
+.vs/
+.vscode/
+.idea/
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.DotSettings.user
+
+# Crash reports & profiling captures
+*.utrace
+*.dmp
+
+# ==========================================
+# Node.js / TypeScript / NestJS Backend
+# ==========================================
+node_modules/
+Backend/dist/
+Backend/coverage/
+Backend/*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+
+# ==========================================
+# Environment & Secrets
+# ==========================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.crt
+
+# ==========================================
+# Docker & Local Databases
+# ==========================================
+Backend/data/
+postgres_data/
+redis_data/
+
+# ==========================================
+# OS Artifacts
+# ==========================================
+.DS_Store
+Thumbs.db
+Desktop.ini
+*~
+*.swp
+*.swo
