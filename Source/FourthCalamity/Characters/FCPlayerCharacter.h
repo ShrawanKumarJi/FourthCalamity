@@ -8,12 +8,13 @@
 
 class USpringArmComponent;
 class UCameraComponent;
+class UFCInteractionComponent;
 class UInputAction;
 struct FInputActionValue;
 
 /**
- * Third-person survivor character stub.
- * Movement/camera/interact input bindings are wired for Task 002 & Task 003 expansion.
+ * Third-person survivor character.
+ * Owns camera boom, Enhanced Input bindings, and server-authoritative UFCInteractionComponent.
  */
 UCLASS()
 class FOURTHCALAMITY_API AFCPlayerCharacter : public ACharacter
@@ -25,6 +26,7 @@ public:
 
 	USpringArmComponent* GetCameraBoom() const { return CameraBoom; }
 	UCameraComponent* GetFollowCamera() const { return FollowCamera; }
+	UFCInteractionComponent* GetInteractionComponent() const { return InteractionComponent; }
 
 protected:
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -38,6 +40,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FourthCalamity|Camera")
 	TObjectPtr<UCameraComponent> FollowCamera;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FourthCalamity|Interaction")
+	TObjectPtr<UFCInteractionComponent> InteractionComponent;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "FourthCalamity|Input")
 	TObjectPtr<UInputAction> MoveAction;

@@ -3,9 +3,9 @@
 ## Task Board (0/12 Completed — Task 001 Scaffolded, Pending Windows UE 5.5 Compile)
 
 ### Week 1 — Foundation
-- [ ] **001. Create project architecture** *(Scaffolded on `develop`; requires Windows UE 5.5 compile & `LV_Ashlands_Prototype` map creation)*
-- [ ] **002. Implement third-person character** (walk, sprint, crouch, camera, Enhanced Input assets)
-- [ ] **003. Implement interaction system** (`IFCInteractableInterface`, `UFCInteractionComponent`, trace prompt)
+- [ ] **001. Create project architecture** *(Scaffolded & audited in `ENVIRONMENT_AUDIT.md`; pending Windows UE 5.5 compile & `LV_Ashlands_Prototype` map)*
+- [ ] **002. Implement third-person character** *(Base camera/input bindings ready; Enhanced Input `.uasset` creation pending Windows Editor)*
+- [ ] **003. Implement interaction system** *(C++ complete: `IFCInteractableInterface`, `UFCInteractionComponent`, `AFCTestInteractable`; Blueprint UI & UE 5.5 compile pending Windows PC — see `TASK_002_INTERACTION_GUIDE.md`)*
 
 ### Week 2 — Survival & Inventory
 - [ ] **004. Implement survival components** (`UFCHealthComponent`, `UFCSurvivalComponent`: hunger, hydration, radiation)

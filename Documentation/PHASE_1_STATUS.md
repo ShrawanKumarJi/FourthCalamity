@@ -1,0 +1,23 @@
+# Fourth Calamity — Phase 1 Status
+
+**Last updated:** 2026-12-26 (branch `develop`)
+
+## Task Status
+
+| Task | Description | Status | Verification |
+| :--- | :--- | :--- | :--- |
+| **Task 001** | Environment Audit & UE 5.5 Foundation | Scaffolded & documented | `.uproject` JSON valid; `Backend/` built + unit & live Docker integration tests **PASSED**. UE 5.5 C++ compile **pending Windows PC**. |
+| **Task 002** | Player Interaction System | C++ implemented + Editor test guide written | Static checks run on Linux VM. UE 5.5 compile, Blueprint wiring, and PIE/MP tests **pending Windows PC**. |
+| **Task 003+** | Survival, Gathering, Inventory, Crafting, Building, Combat, Dedicated Server, Packaging | Not started | Waiting for Task 001 & 002 verification inside UE 5.5 Editor. |
+
+## Important Blockers / Decisions Needed
+
+1. **Unreal Engine 5.5 compilation host:** The reported laptop (i7-4702MQ, 4 GB RAM, Radeon HD 8600/8700M 1 GB, 238 GB SSD) cannot run UE 5.5 or VS 2022. You will need either:
+   - The RTX 4060 / 32 GB Windows PC mentioned in the Task 001 prompt (or a cloud Windows GPU workstation), **or**
+   - To run a lighter client (Godot 4 Compatibility mode or a `Three.js` browser prototype) on the laptop until you upgrade.
+2. **Unreal Content assets to create in Editor (Task 002 completion):**
+   - `Content/Maps/LV_Ashlands_Prototype`
+   - `IA_Move`, `IA_Look`, `IA_Jump`, `IA_Interact`, `IMC_Default`
+   - `BP_FCPlayerCharacter`, `BP_FCPlayerController`, `BP_FCGameMode`
+   - `WBP_InteractionPrompt`
+   - Test placement of `AFCTestInteractable` (or `BP_TestInteractable`) in the level

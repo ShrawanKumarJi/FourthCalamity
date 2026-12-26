@@ -2,6 +2,7 @@
 
 #include "Characters/FCPlayerCharacter.h"
 #include "Characters/FCCharacterMovementComponent.h"
+#include "Interaction/FCInteractionComponent.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "EnhancedInputComponent.h"
@@ -28,6 +29,8 @@ AFCPlayerCharacter::AFCPlayerCharacter(const FObjectInitializer& ObjectInitializ
 	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
+
+	InteractionComponent = CreateDefaultSubobject<UFCInteractionComponent>(TEXT("InteractionComponent"));
 }
 
 void AFCPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -85,6 +88,8 @@ void AFCPlayerCharacter::HandleLook(const FInputActionValue& Value)
 
 void AFCPlayerCharacter::HandleInteract()
 {
-	// Task 003: delegate to UFCInteractionComponent server-validated trace.
-	UE_LOG(LogFourthCalamity, Verbose, TEXT("HandleInteract triggered on '%s'"), *GetName());
+	if (InteractionComponent)
+	{
+		InteractionComponent->TryInteract();
+	}
 }
