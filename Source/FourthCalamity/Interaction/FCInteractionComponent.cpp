@@ -62,7 +62,10 @@ void UFCInteractionComponent::PerformInteractionTrace()
 	FRotator ViewRotation;
 	PC->GetPlayerViewPoint(ViewLocation, ViewRotation);
 
-	const FVector TraceEnd = ViewLocation + (ViewRotation.Vector() * TraceDistance);
+	const FVector ViewForward = ViewRotation.Vector();
+	const FVector PawnLocation = OwnerPawn->GetActorLocation();
+	const float CameraToPawnOffset = FMath::Max(0.0f, FVector::DotProduct(PawnLocation - ViewLocation, ViewForward));
+	const FVector TraceEnd = ViewLocation + (ViewForward * (CameraToPawnOffset + TraceDistance));
 
 	FHitResult HitResult;
 	FCollisionQueryParams QueryParams(SCENE_QUERY_STAT(FCInteractionTrace), false, OwnerPawn);
@@ -75,7 +78,8 @@ void UFCInteractionComponent::PerformInteractionTrace()
 	}
 
 	AActor* HitActor = bHit ? HitResult.GetActor() : nullptr;
-	if (HitActor && HitActor->GetClass()->ImplementsInterface(UFCInteractableInterface::StaticClass()))
+	const bool bWithinPawnRange = bHit && (FVector::DistSquared(PawnLocation, HitResult.ImpactPoint) <= FMath::Square(TraceDistance));
+	if (bWithinPawnRange && HitActor && HitActor->GetClass()->ImplementsInterface(UFCInteractableInterface::StaticClass()))
 	{
 		if (IFCInteractableInterface::Execute_CanInteract(HitActor, OwnerPawn))
 		{
@@ -197,6 +201,11 @@ bool UFCInteractionComponent::IsTargetWithinServerRange(const AActor* Target) co
 	}
 
 	const float MaxAllowedDistance = TraceDistance + ServerRangeTolerance;
-	return FVector::DistSquared(OwnerActor->GetActorLocation(), Target->GetActorLocation())
-		<= FMath::Square(MaxAllowedDistance);
+	const FVector OwnerLocation = OwnerActor->GetActorLocation();
+	const FBox TargetBounds = Target->GetComponentsBoundingBox(false, true);
+	const float DistSq = TargetBounds.IsValid
+		? TargetBounds.ComputeSquaredDistanceToPoint(OwnerLocation)
+		: FVector::DistSquared(OwnerLocation, Target->GetActorLocation());
+
+	return DistSq <= FMath::Square(MaxAllowedDistance);
 }

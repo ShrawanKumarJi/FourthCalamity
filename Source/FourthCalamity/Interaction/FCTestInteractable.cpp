@@ -52,6 +52,7 @@ bool AFCTestInteractable::Interact_Implementation(AActor* Interactor)
 		*GetName(), *Interactor->GetName(), InteractionCount, bSingleUse ? TEXT("true") : TEXT("false"));
 
 	BP_OnInteracted(Interactor, InteractionCount);
+	ForceNetUpdate();
 	return true;
 }
 
