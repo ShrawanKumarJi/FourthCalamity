@@ -7,8 +7,9 @@
 | Task | Description | Status | Verification |
 | :--- | :--- | :--- | :--- |
 | **Task 001** | Environment Audit & UE 5.5 Foundation | Scaffolded & documented | `.uproject` JSON valid; `Backend/` built + unit & live Docker integration tests **PASSED**. UE 5.5 C++ compile **pending Windows PC**. |
-| **Task 002** | Player Interaction System | C++ implemented + Editor test guide written | Static checks run on Linux VM. UE 5.5 compile, Blueprint wiring, and PIE/MP tests **pending Windows PC**. |
-| **Task 003+** | Survival, Gathering, Inventory, Crafting, Building, Combat, Dedicated Server, Packaging | Not started | Waiting for Task 001 & 002 verification inside UE 5.5 Editor. |
+| **Task 002** | Player Interaction System | C++ implemented + audited (`51d052d` + LWC polish) | Static checks passed; UE 5.5 compile/PIE pending Windows PC. |
+| **Task 003** | Survival & Resource Gathering | C++ implemented (`UFCHealthComponent`, `UFCSurvivalComponent`, `AFCResourceNode`) | Static checks passed; UE 5.5 compile/PIE pending Windows PC. Interactive **3D browser prototype** available for immediate testing. |
+| **Task 004+** | Inventory, Crafting, Building, Combat, Dedicated Server, Packaging | Not started | Waiting for UE 5.5 verification or next task assignment. |
 
 ## Important Blockers / Decisions Needed
 

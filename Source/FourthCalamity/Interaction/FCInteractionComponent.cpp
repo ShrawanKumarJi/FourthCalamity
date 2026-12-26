@@ -200,10 +200,10 @@ bool UFCInteractionComponent::IsTargetWithinServerRange(const AActor* Target) co
 		return false;
 	}
 
-	const float MaxAllowedDistance = TraceDistance + ServerRangeTolerance;
+	const double MaxAllowedDistance = static_cast<double>(TraceDistance) + static_cast<double>(ServerRangeTolerance);
 	const FVector OwnerLocation = OwnerActor->GetActorLocation();
 	const FBox TargetBounds = Target->GetComponentsBoundingBox(false, true);
-	const float DistSq = TargetBounds.IsValid
+	const double DistSq = TargetBounds.IsValid
 		? TargetBounds.ComputeSquaredDistanceToPoint(OwnerLocation)
 		: FVector::DistSquared(OwnerLocation, Target->GetActorLocation());
 

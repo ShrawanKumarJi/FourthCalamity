@@ -3,6 +3,8 @@
 #include "Characters/FCPlayerCharacter.h"
 #include "Characters/FCCharacterMovementComponent.h"
 #include "Interaction/FCInteractionComponent.h"
+#include "Survival/FCHealthComponent.h"
+#include "Survival/FCSurvivalComponent.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "EnhancedInputComponent.h"
@@ -31,6 +33,8 @@ AFCPlayerCharacter::AFCPlayerCharacter(const FObjectInitializer& ObjectInitializ
 	FollowCamera->bUsePawnControlRotation = false;
 
 	InteractionComponent = CreateDefaultSubobject<UFCInteractionComponent>(TEXT("InteractionComponent"));
+	HealthComponent = CreateDefaultSubobject<UFCHealthComponent>(TEXT("HealthComponent"));
+	SurvivalComponent = CreateDefaultSubobject<UFCSurvivalComponent>(TEXT("SurvivalComponent"));
 }
 
 void AFCPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)

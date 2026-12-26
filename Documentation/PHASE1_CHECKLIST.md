@@ -8,8 +8,8 @@
 - [ ] **003. Implement interaction system** *(C++ complete: `IFCInteractableInterface`, `UFCInteractionComponent`, `AFCTestInteractable`; Blueprint UI & UE 5.5 compile pending Windows PC — see `TASK_002_INTERACTION_GUIDE.md`)*
 
 ### Week 2 — Survival & Inventory
-- [ ] **004. Implement survival components** (`UFCHealthComponent`, `UFCSurvivalComponent`: hunger, hydration, radiation)
-- [ ] **005. Implement resource gathering** (`AFCResourceNode`, harvesting, item drops)
+- [ ] **004. Implement survival components** *(C++ complete: `UFCHealthComponent`, `UFCSurvivalComponent` wired on `AFCPlayerCharacter`; HUD & UE 5.5 compile pending Windows PC)*
+- [ ] **005. Implement resource gathering** *(C++ complete: `AFCResourceNode` via `IFCInteractableInterface` with replicated depletion/respawn; item grant hookup awaits Task 006 Inventory)*
 - [ ] **006. Implement inventory** (`UFCInventoryComponent`, `UFCItemDefinition`, slots, stacking, UI)
 
 ### Week 3 — Crafting & Construction
