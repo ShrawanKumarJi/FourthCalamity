@@ -1,7 +1,9 @@
 import { Controller, Get } from '@nestjs/common';
+import { RequireServerKey } from '../auth/public.decorator';
 import { DatabaseService } from '../persistence/database.service';
 import { ShardsService } from '../world/shards.service';
 
+@RequireServerKey()
 @Controller('admin')
 export class AdminController {
   constructor(

@@ -1,9 +1,11 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { DatabaseService } from './persistence/database.service';
 import { RedisService } from './persistence/redis.service';
 import { HealthController } from './health/health.controller';
 import { AuthController } from './auth/auth.controller';
 import { AuthService } from './auth/auth.service';
+import { SessionGuard } from './auth/session.guard';
 import { CharactersController } from './characters/characters.controller';
 import { CharactersService } from './characters/characters.service';
 import { InventoryController } from './inventory/inventory.controller';
@@ -46,6 +48,7 @@ import { TerritoriesService } from './factions/territories.service';
     TerritoriesController,
   ],
   providers: [
+    { provide: APP_GUARD, useClass: SessionGuard },
     DatabaseService,
     RedisService,
     AuthService,

@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
 import { IsIn, IsOptional, IsString, IsUUID, Length } from 'class-validator';
+import { Public } from '../auth/public.decorator';
 import { FactionsService } from './factions.service';
 
 class CreateFactionDto {
@@ -24,6 +25,7 @@ class AddFactionMemberDto {
 export class FactionsController {
   constructor(private readonly factionsService: FactionsService) {}
 
+  @Public()
   @Get()
   listFactions() {
     return this.factionsService.listFactions();

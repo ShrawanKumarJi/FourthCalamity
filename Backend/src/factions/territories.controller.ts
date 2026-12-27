@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { IsString, IsUUID, Length } from 'class-validator';
+import { Public } from '../auth/public.decorator';
 import { TerritoriesService } from './territories.service';
 
 class ClaimZoneDto {
@@ -22,6 +23,7 @@ class ClaimZoneDto {
 export class TerritoriesController {
   constructor(private readonly territoriesService: TerritoriesService) {}
 
+  @Public()
   @Get()
   list(@Query('regionId') regionId = 'ashlands') {
     return this.territoriesService.listByRegion(regionId);

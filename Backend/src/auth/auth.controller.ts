@@ -1,6 +1,8 @@
 import { Body, Controller, Get, Headers, Post } from '@nestjs/common';
 import { IsString, Length } from 'class-validator';
 import { AuthService } from './auth.service';
+import { Public } from './public.decorator';
+import { extractBearerToken } from './security-config';
 
 class DevLoginDto {
   @IsString()
@@ -8,12 +10,7 @@ class DevLoginDto {
   providerId: string;
 }
 
-function extractBearer(authHeader?: string): string | undefined {
-  if (!authHeader) return undefined;
-  const [scheme, token] = authHeader.split(' ');
-  return scheme?.toLowerCase() === 'bearer' && token ? token.trim() : undefined;
-}
-
+@Public()
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
@@ -25,11 +22,11 @@ export class AuthController {
 
   @Get('session')
   verifySession(@Headers('authorization') authHeader?: string) {
-    return this.authService.verifySession(extractBearer(authHeader));
+    return this.authService.verifySession(extractBearerToken(authHeader));
   }
 
   @Post('logout')
   logout(@Headers('authorization') authHeader?: string) {
-    return this.authService.logout(extractBearer(authHeader));
+    return this.authService.logout(extractBearerToken(authHeader));
   }
 }

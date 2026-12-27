@@ -30,3 +30,8 @@ All notable changes merged into `main` on [ShrawanKumarJi/FourthCalamity](https:
 - **PR #9 (Final VM Polish & Sync):**
   - Wired `[O]` backend sync hotkey in `Clients/Godot4/scripts/player_controller.gd`
   - Updated root `README.md` and added `CHANGELOG.md`
+- **PR #10 (Phase 10 Security & Session Enforcement Hardening):**
+  - Global `SessionGuard` (`AUTH_ENFORCEMENT=optional|strict`, forced `strict` when `NODE_ENV=production`) with `@Public()` and `@RequireServerKey()` decorators and timing-safe `X-Server-Key` comparison
+  - Env-gated `CORS_ALLOWED_ORIGINS` allowlist + HTTP security headers (`nosniff`, `DENY`, `no-referrer`)
+  - Auth header support wired into UE 5.5 `UFCBackendClientSubsystem` (`SetServerApiKey`, `SetSessionToken`), `Prototype/index.html` (`Authorization: Bearer`), and `Prototype/admin.html` (optional `X-Server-Key` toolbar input)
+  - Expanded unit tests (`11/11`) and strict-auth live integration tests in `Backend/` and GitHub Actions CI

@@ -412,5 +412,75 @@ describe('Backend Live Integration (PostgreSQL + Redis)', { skip: !runIntegratio
 
     const territories = (await (await fetch(`${baseUrl}/territories?regionId=ashlands`)).json()) as Array<{ zone_id: string }>;
     assert.ok(territories.some((t) => t.zone_id === 'rust_district'));
+
+    // Phase 10: Invalid X-Server-Key / Bearer token must always return 401
+    const badServerKey = await fetch(`${baseUrl}/admin/overview`, {
+      headers: { 'x-server-key': 'definitely-wrong-key' },
+    });
+    assert.equal(badServerKey.status, 401);
+
+    const badBearer = await fetch(`${baseUrl}/characters/${character.id}/state`, {
+      method: 'PATCH',
+      headers: {
+        'content-type': 'application/json',
+        authorization: 'Bearer invalid-session-token',
+      },
+      body: JSON.stringify({ health: 50 }),
+    });
+    assert.equal(badBearer.status, 401);
+  });
+});
+
+const testStrictAuth = process.env.TEST_STRICT_AUTH === '1';
+const strictServerKey = process.env.BACKEND_SERVER_KEY ?? '';
+
+describe('Backend Strict Auth Mode (AUTH_ENFORCEMENT=strict)', { skip: !testStrictAuth }, () => {
+  it('enforces @Public, Bearer session, and X-Server-Key rules end-to-end', async () => {
+    // Public health stays 200
+    assert.equal((await fetch(`${baseUrl}/health`)).status, 200);
+
+    // Protected route without creds -> 401
+    const noAuthChar = await fetch(`${baseUrl}/characters`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ accountId: '00000000-0000-0000-0000-000000000000', characterName: 'Blocked', regionId: 'ashlands' }),
+    });
+    assert.equal(noAuthChar.status, 401);
+
+    // Server-key route without key -> 401
+    assert.equal((await fetch(`${baseUrl}/admin/overview`)).status, 401);
+
+    // Login yields valid Bearer token
+    const loginRes = await fetch(`${baseUrl}/auth/dev-login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ providerId: `strict-user-${Date.now()}` }),
+    });
+    assert.equal(loginRes.status, 201);
+    const login = (await loginRes.json()) as { account: { id: string }; sessionToken: string };
+
+    // Player Bearer token works on /characters
+    const okChar = await fetch(`${baseUrl}/characters`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${login.sessionToken}`,
+      },
+      body: JSON.stringify({ accountId: login.account.id, characterName: 'StrictNomad', regionId: 'ashlands' }),
+    });
+    assert.equal(okChar.status, 201);
+
+    // Player Bearer token is forbidden (403) on server-only /admin/overview
+    const forbiddenAdmin = await fetch(`${baseUrl}/admin/overview`, {
+      headers: { authorization: `Bearer ${login.sessionToken}` },
+    });
+    assert.equal(forbiddenAdmin.status, 403);
+
+    // Dedicated X-Server-Key passes on /admin/overview
+    assert.ok(strictServerKey.length >= 8, 'BACKEND_SERVER_KEY must be set for TEST_STRICT_AUTH=1');
+    const okAdmin = await fetch(`${baseUrl}/admin/overview`, {
+      headers: { 'x-server-key': strictServerKey },
+    });
+    assert.equal(okAdmin.status, 200);
   });
 });

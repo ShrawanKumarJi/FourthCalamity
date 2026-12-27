@@ -9,7 +9,8 @@
     "start:dev": "ts-node -r tsconfig-paths/register src/main.ts",
     "test": "node --test dist/test/*.spec.js",
     "test:build": "npm run build && npm test",
-    "test:integration": "RUN_INTEGRATION_TESTS=1 node --test dist/test/integration.spec.js"
+    "test:integration": "RUN_INTEGRATION_TESTS=1 node --test dist/test/integration.spec.js",
+    "test:integration:strict": "TEST_STRICT_AUTH=1 node --test dist/test/integration.spec.js"
   },
   "dependencies": {
     "@nestjs/common": "^10.4.15",

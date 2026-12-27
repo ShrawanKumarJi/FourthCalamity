@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import { IsInt, IsString, Length, Max, Min } from 'class-validator';
+import { Public, RequireServerKey } from '../auth/public.decorator';
 import { ShardsService } from './shards.service';
 
 class HeartbeatDto {
@@ -34,11 +35,13 @@ class HeartbeatDto {
 export class ShardsController {
   constructor(private readonly shardsService: ShardsService) {}
 
+  @RequireServerKey()
   @Post('heartbeat')
   heartbeat(@Body() dto: HeartbeatDto) {
     return this.shardsService.recordHeartbeat(dto);
   }
 
+  @Public()
   @Get()
   list(@Query('regionId') regionId = 'ashlands') {
     return this.shardsService.listActiveByRegion(regionId);

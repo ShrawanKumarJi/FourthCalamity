@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { IsInt, IsObject, IsOptional, IsString, Length, Min } from 'class-validator';
+import { Public } from '../auth/public.decorator';
 import { WorldEventsService } from './events.service';
 
 class StartWorldEventDto {
@@ -39,6 +40,7 @@ export class WorldEventsController {
     return this.worldEventsService.endEvent(eventId);
   }
 
+  @Public()
   @Get()
   list(@Query('regionId') regionId = 'ashlands') {
     return this.worldEventsService.listByRegion(regionId);
