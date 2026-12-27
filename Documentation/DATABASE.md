@@ -27,6 +27,16 @@ Defined in `Backend/migrations/001_initial_schema.sql`:
 | `settlement_permissions` | Shared settlement access (`owner`, `builder`, `member`) |
 | `world_events` | Regional calamity phase & event history |
 
+### Migrations `003_vitals_and_recipes.sql` & `004_research_and_territory.sql`
+
+| Table / Change | Purpose |
+| :--- | :--- |
+| `characters` *(columns)* | Added `health`, `stamina`, `hunger`, `hydration`, `radiation` (`0..100`) |
+| `crafting_recipes` | Server-owned recipe catalog seeded with starter recipes |
+| `discovery_definitions` | Server-owned lore, anomaly, bio-sample, and blueprint catalog |
+| `character_discoveries` | Idempotent per-character discovery unlocks |
+| `territory_claims` | Faction control of strategic zones per region |
+
 ## Transactional Rules
 
 1. Never write per-frame movement updates to PostgreSQL; commit on interval snapshots, logout, shard transfer, and critical actions.

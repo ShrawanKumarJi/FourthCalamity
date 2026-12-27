@@ -23,6 +23,10 @@ import { WorldEventsService } from './world/events.service';
 import { CraftingController } from './economy/crafting.controller';
 import { CraftingService } from './economy/crafting.service';
 import { AdminController } from './admin/admin.controller';
+import { ResearchController } from './world/research.controller';
+import { ResearchService } from './world/research.service';
+import { TerritoriesController } from './factions/territories.controller';
+import { TerritoriesService } from './factions/territories.service';
 
 @Module({
   controllers: [
@@ -38,6 +42,8 @@ import { AdminController } from './admin/admin.controller';
     WorldEventsController,
     CraftingController,
     AdminController,
+    ResearchController,
+    TerritoriesController,
   ],
   providers: [
     DatabaseService,
@@ -52,6 +58,8 @@ import { AdminController } from './admin/admin.controller';
     FactionsService,
     WorldEventsService,
     CraftingService,
+    ResearchService,
+    TerritoriesService,
   ],
 })
 export class AppModule {}

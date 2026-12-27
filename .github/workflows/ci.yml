@@ -119,6 +119,7 @@ jobs:
           psql -h 127.0.0.1 -U fourthcalamity -d fourth_calamity -v ON_ERROR_STOP=1 -f migrations/001_initial_schema.sql
           psql -h 127.0.0.1 -U fourthcalamity -d fourth_calamity -v ON_ERROR_STOP=1 -f migrations/002_economy_and_transfer.sql
           psql -h 127.0.0.1 -U fourthcalamity -d fourth_calamity -v ON_ERROR_STOP=1 -f migrations/003_vitals_and_recipes.sql
+          psql -h 127.0.0.1 -U fourthcalamity -d fourth_calamity -v ON_ERROR_STOP=1 -f migrations/004_research_and_territory.sql
       - name: Start API & run integration tests
         env:
           NODE_ENV: development
