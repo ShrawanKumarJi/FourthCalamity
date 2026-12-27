@@ -353,5 +353,64 @@ describe('Backend Live Integration (PostgreSQL + Redis)', { skip: !runIntegratio
     assert.ok(overview.counts.characters >= 2);
     assert.ok(overview.counts.transactions >= 4);
     assert.ok(overview.activeShards.some((s) => s.shardId === 'ashlands-it-1'));
+
+    // Phase 5: Research & Discovery (XP reward awarded once; duplicate rejected 409)
+    const catalogRes = await fetch(`${baseUrl}/research/catalog?regionId=ashlands`);
+    assert.equal(catalogRes.status, 200);
+    const catalog = (await catalogRes.json()) as Array<{ discovery_id: string }>;
+    assert.ok(catalog.some((d) => d.discovery_id === 'log_shelter_zero'));
+
+    const disc1 = await fetch(`${baseUrl}/research/discover`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ characterId: character.id, discoveryId: 'log_shelter_zero' }),
+    });
+    assert.equal(disc1.status, 201);
+    const discData = (await disc1.json()) as { xpAwarded: number; totalExperience: number };
+    assert.equal(discData.xpAwarded, 50);
+    assert.equal(discData.totalExperience, 50);
+
+    const discDup = await fetch(`${baseUrl}/research/discover`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ characterId: character.id, discoveryId: 'log_shelter_zero' }),
+    });
+    assert.equal(discDup.status, 409);
+
+    const charDiscs = (await (await fetch(`${baseUrl}/research/characters/${character.id}`)).json()) as Array<{ discovery_id: string }>;
+    assert.equal(charDiscs.length, 1);
+
+    // Phase 5: Territory claims (member rejected 403, leader allowed 201)
+    await fetch(`${baseUrl}/factions/${faction.id}/members`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ characterId: char2.id, role: 'member' }),
+    });
+    const deniedClaim = await fetch(`${baseUrl}/territories/claim`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        zoneId: 'rust_district',
+        regionId: 'ashlands',
+        factionId: faction.id,
+        actorCharacterId: char2.id,
+      }),
+    });
+    assert.equal(deniedClaim.status, 403);
+
+    const okClaim = await fetch(`${baseUrl}/territories/claim`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        zoneId: 'rust_district',
+        regionId: 'ashlands',
+        factionId: faction.id,
+        actorCharacterId: character.id,
+      }),
+    });
+    assert.equal(okClaim.status, 201);
+
+    const territories = (await (await fetch(`${baseUrl}/territories?regionId=ashlands`)).json()) as Array<{ zone_id: string }>;
+    assert.ok(territories.some((t) => t.zone_id === 'rust_district'));
   });
 });

@@ -29,4 +29,9 @@ Base URL (local Docker): `http://localhost:3000/api`
 | `POST` | `/world-events` | Start regional calamity event |
 | `POST` | `/world-events/:id/end` | Mark world event ended |
 | `GET` | `/world-events?regionId=ashlands` | List recent regional events |
+| `GET` | `/research/catalog` | List server-owned discoveries (optional `?regionId=ashlands`) |
+| `GET` | `/research/characters/:id` | List discoveries unlocked by a character |
+| `POST` | `/research/discover` | Unlock discovery once & award XP atomically (`409` on duplicate) |
+| `GET` | `/territories?regionId=ashlands` | List faction-controlled strategic zones |
+| `POST` | `/territories/claim` | Claim zone (requires faction `leader` or `officer`; `403` otherwise) |
 | `GET` | `/admin/overview` | Telemetry snapshot (counts, active shards, recent events & tx) |
