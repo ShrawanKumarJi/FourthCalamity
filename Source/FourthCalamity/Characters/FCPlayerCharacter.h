@@ -12,12 +12,14 @@ class UFCInteractionComponent;
 class UFCHealthComponent;
 class UFCSurvivalComponent;
 class UFCInventoryComponent;
+class UFCCraftingComponent;
+class UFCBuildingComponent;
 class UInputAction;
 struct FInputActionValue;
 
 /**
  * Third-person survivor character.
- * Owns camera boom, Enhanced Input bindings, Interaction, Health, Survival, and Inventory components.
+ * Owns camera boom, Enhanced Input bindings, Interaction, Health, Survival, Inventory, Crafting, and Building components.
  */
 UCLASS()
 class FOURTHCALAMITY_API AFCPlayerCharacter : public ACharacter
@@ -33,6 +35,8 @@ public:
 	UFCHealthComponent* GetHealthComponent() const { return HealthComponent; }
 	UFCSurvivalComponent* GetSurvivalComponent() const { return SurvivalComponent; }
 	UFCInventoryComponent* GetInventoryComponent() const { return InventoryComponent; }
+	UFCCraftingComponent* GetCraftingComponent() const { return CraftingComponent; }
+	UFCBuildingComponent* GetBuildingComponent() const { return BuildingComponent; }
 
 protected:
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -58,6 +62,12 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FourthCalamity|Inventory")
 	TObjectPtr<UFCInventoryComponent> InventoryComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FourthCalamity|Crafting")
+	TObjectPtr<UFCCraftingComponent> CraftingComponent;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "FourthCalamity|Building")
+	TObjectPtr<UFCBuildingComponent> BuildingComponent;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "FourthCalamity|Input")
 	TObjectPtr<UInputAction> MoveAction;

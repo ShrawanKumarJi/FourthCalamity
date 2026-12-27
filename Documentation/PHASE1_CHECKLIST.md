@@ -13,9 +13,9 @@
 - [ ] **006. Implement inventory** *(C++ complete: `FFCInventorySlot`, `UFCItemDefinition`, `UFCInventoryComponent` with `COND_OwnerOnly` replication and `Server_UseSlot`; UI & UE 5.5 compile pending Windows PC)*
 
 ### Week 3 — Crafting & Construction
-- [ ] **007. Implement crafting** (data-driven recipes, atomic material deduction, output queue)
-- [ ] **008. Implement building** (placement preview, grid snapping, validation, `AFCBaseStructure`)
-- [ ] **009. Implement saving** (local prototype save/load + backend-compatible schema)
+- [ ] **007. Implement crafting** *(C++ complete: `UFCCraftingRecipe`, `UFCCraftingComponent` with atomic ingredient deduction & rollback; UI & UE 5.5 compile pending Windows PC)*
+- [ ] **008. Implement building** *(C++ complete: `UFCStructureDefinition`, `AFCBaseStructure` w/ Calamity Shield support, `UFCBuildingComponent` 2m grid snap; UI & UE 5.5 compile pending Windows PC)*
+- [ ] **009. Implement saving** (prototype save/load and versioned data structure)
 
 ### Week 4 — Combat & Multiplayer Foundation
 - [ ] **010. Implement enemy and combat** (`AFCEnemyCharacter`, AI perception/patrol/attack, `AFCWeaponBase`, damage)
