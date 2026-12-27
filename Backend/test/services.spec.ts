@@ -154,3 +154,56 @@ describe('ShardsService', () => {
     assert.deepEqual(removed, ['ashlands-stale']);
   });
 });
+
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { TradesService } from '../src/economy/trades.service';
+import { TransfersService, TransferTokenPayload } from '../src/world/transfers.service';
+
+describe('TradesService', () => {
+  it('rejects self-transfers immediately', async () => {
+    const service = new TradesService({} as DatabaseService);
+    await assert.rejects(
+      () =>
+        service.transferItem({
+          idempotencyKey: 'tx-self-1',
+          fromCharacterId: 'char-1',
+          toCharacterId: 'char-1',
+          itemId: 'scrap_metal',
+          quantity: 1,
+          targetSlotIndex: 0,
+        }),
+      BadRequestException,
+    );
+  });
+});
+
+describe('TransfersService', () => {
+  it('allows claiming a single-use token only once', async () => {
+    const tokens = new Map<string, TransferTokenPayload>();
+    const db = {
+      query: async () => ({ rowCount: 1, rows: [{ id: 'char-1', region_id: 'dead_cities' }] }),
+    } as unknown as DatabaseService;
+    const redis = {
+      setJson: async (k: string, v: TransferTokenPayload) => {
+        tokens.set(k, v);
+      },
+      consumeJson: async (k: string) => {
+        const val = tokens.get(k) ?? null;
+        tokens.delete(k);
+        return val;
+      },
+    } as unknown as RedisService;
+
+    const service = new TransfersService(db, redis);
+    const { transferToken } = await service.prepareTransfer(
+      'char-1',
+      'ashlands-a',
+      'dead_cities',
+      { x: 1, y: 2, z: 3 },
+    );
+
+    const claimed = await service.claimTransfer(transferToken);
+    assert.equal(claimed.destinationRegionId, 'dead_cities');
+    await assert.rejects(() => service.claimTransfer(transferToken), NotFoundException);
+  });
+});

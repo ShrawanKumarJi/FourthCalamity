@@ -29,6 +29,13 @@ export class RedisService implements OnModuleDestroy {
     return raw ? (JSON.parse(raw) as T) : null;
   }
 
+  /** Atomically reads and deletes a key (Redis GETDEL) for single-use transfer tokens. */
+  async consumeJson<T>(key: string): Promise<T | null> {
+    await this.ensureConnected();
+    const raw = await this.client.getdel(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  }
+
   async addToSet(key: string, member: string): Promise<void> {
     await this.ensureConnected();
     await this.client.sadd(key, member);

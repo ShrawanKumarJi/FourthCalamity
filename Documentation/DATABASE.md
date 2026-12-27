@@ -19,6 +19,14 @@ Defined in `Backend/migrations/001_initial_schema.sql`:
 | `factions` | Unique faction definitions |
 | `faction_members` | `(faction_id, character_id)` membership and role |
 
+### Migration `002_economy_and_transfer.sql`
+
+| Table | Purpose |
+| :--- | :--- |
+| `item_transactions` | Immutable double-entry ledger with unique `idempotency_key` (replay & dupe prevention) |
+| `settlement_permissions` | Shared settlement access (`owner`, `builder`, `member`) |
+| `world_events` | Regional calamity phase & event history |
+
 ## Transactional Rules
 
 1. Never write per-frame movement updates to PostgreSQL; commit on interval snapshots, logout, shard transfer, and critical actions.
