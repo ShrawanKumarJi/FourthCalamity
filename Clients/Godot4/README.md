@@ -16,6 +16,7 @@ A lightweight native **Godot 4.3+ (`gl_compatibility` / OpenGL 3)** client tailo
 | `B` | Toggle `2 m` grid Build Mode (`Z` Floor, `X` Wall, `C` Shield, `F` place) |
 | `G` / `T` | Fire Pulse Pistol (`25` dmg) / Reload (`12/12`) |
 | `1` / `2` / `3` | Consume Ration / Water / Anti-Rad |
+| `O` | Sync survival vitals snapshot to `Backend/` API (`http://127.0.0.1:3000/api`) |
 
 ## Included Scripts
 - `scripts/player_controller.gd` — Full vertical slice controller (interaction, crafting, building, combat, storms)
