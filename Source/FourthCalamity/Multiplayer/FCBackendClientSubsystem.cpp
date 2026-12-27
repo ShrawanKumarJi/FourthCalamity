@@ -36,7 +36,7 @@ void UFCBackendClientSubsystem::SendShardHeartbeat(
 	Payload->SetNumberField(TEXT("playerCount"), PlayerCount);
 	Payload->SetNumberField(TEXT("maxPlayers"), MaxPlayers);
 
-	PostJson(TEXT("/shards/heartbeat"), Payload, OnHeartbeatResponse);
+	SendJson(TEXT("POST"), TEXT("/shards/heartbeat"), Payload, OnHeartbeatResponse);
 }
 
 void UFCBackendClientSubsystem::PrepareShardTransfer(
@@ -53,7 +53,7 @@ void UFCBackendClientSubsystem::PrepareShardTransfer(
 	Payload->SetNumberField(TEXT("positionY"), Position.Y);
 	Payload->SetNumberField(TEXT("positionZ"), Position.Z);
 
-	PostJson(TEXT("/transfers/prepare"), Payload, OnTransferResponse);
+	SendJson(TEXT("POST"), TEXT("/transfers/prepare"), Payload, OnTransferResponse);
 }
 
 void UFCBackendClientSubsystem::ClaimShardTransfer(const FString& TransferToken)
@@ -61,10 +61,51 @@ void UFCBackendClientSubsystem::ClaimShardTransfer(const FString& TransferToken)
 	TSharedRef<FJsonObject> Payload = MakeShared<FJsonObject>();
 	Payload->SetStringField(TEXT("transferToken"), TransferToken);
 
-	PostJson(TEXT("/transfers/claim"), Payload, OnTransferResponse);
+	SendJson(TEXT("POST"), TEXT("/transfers/claim"), Payload, OnTransferResponse);
 }
 
-void UFCBackendClientSubsystem::PostJson(
+void UFCBackendClientSubsystem::SaveCharacterState(
+	const FString& CharacterId,
+	const FString& RegionId,
+	const FVector& Position,
+	float Health,
+	float Stamina,
+	float Hunger,
+	float Hydration,
+	float Radiation)
+{
+	TSharedRef<FJsonObject> Payload = MakeShared<FJsonObject>();
+	Payload->SetStringField(TEXT("regionId"), RegionId);
+	Payload->SetNumberField(TEXT("positionX"), Position.X);
+	Payload->SetNumberField(TEXT("positionY"), Position.Y);
+	Payload->SetNumberField(TEXT("positionZ"), Position.Z);
+	Payload->SetNumberField(TEXT("health"), Health);
+	Payload->SetNumberField(TEXT("stamina"), Stamina);
+	Payload->SetNumberField(TEXT("hunger"), Hunger);
+	Payload->SetNumberField(TEXT("hydration"), Hydration);
+	Payload->SetNumberField(TEXT("radiation"), Radiation);
+
+	const FString Path = FString::Printf(TEXT("/characters/%s/state"), *CharacterId);
+	SendJson(TEXT("PATCH"), Path, Payload, OnCharacterStateResponse);
+}
+
+void UFCBackendClientSubsystem::ExecuteServerCraft(
+	const FString& IdempotencyKey,
+	const FString& CharacterId,
+	const FString& RecipeId,
+	int32 OutputSlotIndex)
+{
+	TSharedRef<FJsonObject> Payload = MakeShared<FJsonObject>();
+	Payload->SetStringField(TEXT("idempotencyKey"), IdempotencyKey);
+	Payload->SetStringField(TEXT("characterId"), CharacterId);
+	Payload->SetStringField(TEXT("recipeId"), RecipeId);
+	Payload->SetNumberField(TEXT("outputSlotIndex"), OutputSlotIndex);
+
+	SendJson(TEXT("POST"), TEXT("/crafting/execute"), Payload, OnCraftResponse);
+}
+
+void UFCBackendClientSubsystem::SendJson(
+	const FString& Verb,
 	const FString& RelativePath,
 	const TSharedRef<FJsonObject>& JsonBody,
 	FFCOnBackendResponse& CallbackEvent)
@@ -81,7 +122,7 @@ void UFCBackendClientSubsystem::PostJson(
 	const FString Url = BackendBaseUrl + RelativePath;
 	TSharedRef<IHttpRequest, ESPMode::ThreadSafe> Request = FHttpModule::Get().CreateRequest();
 	Request->SetURL(Url);
-	Request->SetVerb(TEXT("POST"));
+	Request->SetVerb(Verb);
 	Request->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
 	Request->SetContentAsString(BodyString);
 
@@ -89,7 +130,7 @@ void UFCBackendClientSubsystem::PostJson(
 	FFCOnBackendResponse* EventPtr = &CallbackEvent;
 
 	Request->OnProcessRequestComplete().BindLambda(
-		[WeakThis, Url, EventPtr](FHttpRequestPtr Req, FHttpResponsePtr Resp, bool bConnectedSuccessfully)
+		[WeakThis, Verb, Url, EventPtr](FHttpRequestPtr Req, FHttpResponsePtr Resp, bool bConnectedSuccessfully)
 		{
 			if (!WeakThis.IsValid())
 			{
@@ -101,7 +142,7 @@ void UFCBackendClientSubsystem::PostJson(
 			if (!bOk)
 			{
 				const int32 Code = Resp.IsValid() ? Resp->GetResponseCode() : -1;
-				UE_LOG(LogFourthCalamity, Warning, TEXT("Backend POST '%s' failed (HTTP %d): %s"), *Url, Code, *Body);
+				UE_LOG(LogFourthCalamity, Warning, TEXT("Backend %s '%s' failed (HTTP %d): %s"), *Verb, *Url, Code, *Body);
 			}
 			EventPtr->Broadcast(bOk, Body);
 		}
