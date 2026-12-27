@@ -35,6 +35,10 @@ Double-click `index.html` in Chrome, Edge, or Firefox (no server or internet req
   - Tracks all 7 GDD chapters (**Prologue → Chapter 6**, `+40 XP` per milestone) inside the **Main Story Progression** panel.
   - Enter the **`CONVERGENCE RIFT`** at `(8.5, -6.5)` in Broken Metro to reach **The Convergence** (3rd region, guarded by the **Convergence Sentinel**, cosmic violet sky, `CONVERGENCE RADAR`, high-yield `Calamity Alloy` & `Convergence Injector` caches, and a **`METRO LIFT`** return portal).
   - Interact with the pulsing **`SILENT CORE NEXUS`** (`[E]`) to trigger the **3-Ending Finale Modal**: **Preserve Humanity** (Vanguard), **Adapt Biology** (Genesis), or **Cooperate** (Ascended) — awarding **`+250 XP`**, completing Chapter 6, and persisting in Save/Load v2 (with **Continue Exploring** or **Play Again**).
+- **HUD & Visual Polish (`Phase 18`)**:
+  - **Top-center Story Objective Compass** (`◀ / ▲ / ▶  Objective · Xm`) tracking the active chapter across all 3 regions and guiding through portals.
+  - **Smart 3D Label Decluttering** with dark pill backdrops, distance fade, viewport clamping, HUD safe-zone culling, and collision nudging.
+  - Dedicated **The Convergence** monolith gate landmark and floating **Silent Core Nexus** crystal obelisk.
 - **Research & Lore Codex**: 4 unlockable Ashlands logs matching `Backend/migrations/004_research_and_territory.sql` (`log_shelter_zero`, `signal_broken_metro`, `sample_crimson_basin`, `bp_calamity_shield`) driving **Survivor Rank** (`Survivor` → `Settler` → `Engineer` → `Pioneer` → `Architect`).
 
 ## World Ops & Admin Dashboard (`admin.html`)

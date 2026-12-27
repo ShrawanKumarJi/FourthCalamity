@@ -1571,10 +1571,172 @@
         if (dashed) ctx.setLineDash([]);
       }
 
+      let labelQueue = [];
+
+      function queueLabel(text, sx, sy, color, font, depth, priority = 1, maxDist = 22) {
+        if (!Number.isFinite(sx) || !Number.isFinite(sy) || !Number.isFinite(depth)) return;
+        if (depth < 0.8 || depth > maxDist) return;
+        labelQueue.push({ text: String(text), sx, sy, color, font, depth, priority, maxDist });
+      }
+
+      function flushLabels(W, H) {
+        if (!labelQueue.length) return;
+        labelQueue.sort((a, b) => (b.priority - a.priority) || (a.depth - b.depth));
+        const placed = [];
+        const padX = 8;
+        ctx.save();
+        ctx.textAlign = 'center';
+        for (const item of labelQueue) {
+          ctx.font = item.font;
+          const tw = ctx.measureText(item.text).width;
+          const bw = tw + 10;
+          const bh = 16;
+          // Clamp X cleanly inside viewport so no label is chopped at edges
+          let cx = Math.max(padX + bw * 0.5, Math.min(W - padX - bw * 0.5, item.sx));
+          let cy = item.sy;
+          // Keep top/bottom clear of canvas edges & compass pill
+          if (cy < 42 || cy > H - 18) continue;
+          // Skip labels hidden behind top-left HUD or bottom-right radar
+          if (cx - bw * 0.5 < 252 && cy < 215) continue;
+          if (cx + bw * 0.5 > W - 148 && cy > H - 152) continue;
+          // Screen-space collision avoidance: try nudging upward once, else drop lower-priority overlap
+          const overlaps = (testY) => placed.some((p) =>
+            Math.abs(cx - p.cx) < (bw + p.bw) * 0.5 + 3 && Math.abs(testY - p.cy) < (bh + p.bh) * 0.5 + 2
+          );
+          if (overlaps(cy)) {
+            if (overlaps(cy - 18)) {
+              if (item.priority < 3) continue;
+              cy -= 34;
+            } else {
+              cy -= 18;
+            }
+          }
+          if (cy < 42) continue;
+          placed.push({ cx, cy, bw, bh });
+
+          // Distance fade for readability without visual clutter
+          const fadeStart = item.maxDist * 0.55;
+          const alpha = item.priority >= 3
+            ? 0.96
+            : Math.max(0.28, Math.min(1, 1 - (item.depth - fadeStart) / Math.max(1, item.maxDist - fadeStart)));
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = 'rgba(9,13,20,0.74)';
+          ctx.fillRect(cx - bw * 0.5, cy - bh * 0.72, bw, bh);
+          ctx.strokeStyle = item.priority >= 3 ? 'rgba(250,204,21,0.5)' : 'rgba(148,163,184,0.22)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(cx - bw * 0.5, cy - bh * 0.72, bw, bh);
+          ctx.fillStyle = item.color;
+          ctx.fillText(item.text, cx, cy + 1);
+        }
+        ctx.restore();
+        labelQueue = [];
+      }
+
+      function getStoryWaypoint() {
+        const next = STORY_CHAPTERS.find((c) => !storyState.completed.includes(c.id));
+        if (!next) return null;
+        const nearestNode = (pred) => {
+          let best = null, bd = Infinity;
+          for (const n of nodes) {
+            if (!pred(n)) continue;
+            const d = Math.hypot(n.x - player.x, n.z - player.z);
+            if (d < bd) { bd = d; best = n; }
+          }
+          return best;
+        };
+        if (next.id === 'ch0') {
+          const n = nearestNode((x) => x.kind === 'resource' && x.remaining > 0);
+          return n ? { x: n.x, z: n.z, label: `Prologue: ${n.displayName}` } : null;
+        }
+        if (next.id === 'ch1' || next.id === 'ch3') {
+          const n = nearestNode((x) => x.kind === 'discovery' && !discoveredIds.includes(x.discoveryId));
+          if (n) return { x: n.x, z: n.z, label: `${next.id === 'ch1' ? 'Ch 1' : 'Ch 3'}: ${n.shortLabel}` };
+          if (currentRegion !== 'ashlands') {
+            const lift = nearestNode((x) => x.kind === 'portal');
+            return lift ? { x: lift.x, z: lift.z, label: 'Return to Ashlands' } : null;
+          }
+          return null;
+        }
+        if (next.id === 'ch2') {
+          return { x: null, z: null, label: `Ch 2: Build ${Math.max(0, 2 - structures.length)} more ([B])` };
+        }
+        if (next.id === 'ch4') {
+          let best = null, bd = Infinity;
+          for (const en of enemies) {
+            if (en.state === 'Dead') continue;
+            const d = Math.hypot(en.x - player.x, en.z - player.z);
+            if (d < bd) { bd = d; best = en; }
+          }
+          return best ? { x: best.x, z: best.z, label: `Ch 4: Defeat ${best.name}` } : null;
+        }
+        if (next.id === 'ch5') {
+          if (Object.keys(claimedRelays).length < 1) {
+            const relay = nearestNode((x) => x.kind === 'relay');
+            if (relay) return { x: relay.x, z: relay.z, label: `Ch 5: Claim ${relay.shortLabel}` };
+          }
+          if (currentRegion === 'ashlands') {
+            const p = nodes.find((x) => x.id === 'portal_to_metro');
+            return p ? { x: p.x, z: p.z, label: 'Ch 5: Enter METRO PORTAL' } : null;
+          }
+          if (currentRegion === 'broken_metro') {
+            const p = nodes.find((x) => x.id === 'portal_to_convergence');
+            return p ? { x: p.x, z: p.z, label: 'Ch 5: Enter CONVERGENCE RIFT' } : null;
+          }
+          return null;
+        }
+        if (next.id === 'ch6') {
+          if (currentRegion === 'convergence') {
+            const nx = nodes.find((x) => x.kind === 'nexus');
+            return nx ? { x: nx.x, z: nx.z, label: 'Ch 6: SILENT CORE NEXUS' } : null;
+          }
+          if (currentRegion === 'broken_metro') {
+            const p = nodes.find((x) => x.id === 'portal_to_convergence');
+            return p ? { x: p.x, z: p.z, label: 'Ch 6: Enter CONVERGENCE RIFT' } : null;
+          }
+          const p = nodes.find((x) => x.id === 'portal_to_metro');
+          return p ? { x: p.x, z: p.z, label: 'Ch 6: Descend via METRO PORTAL' } : null;
+        }
+        return null;
+      }
+
+      function drawStoryCompass(cam) {
+        const wp = getStoryWaypoint();
+        if (!wp) return;
+        let text = wp.label;
+        let color = '#e0f2fe';
+        if (wp.x !== null && wp.z !== null) {
+          const dx = wp.x - player.x;
+          const dz = wp.z - player.z;
+          const dist = Math.hypot(dx, dz);
+          const fwd = dx * cam.fx + dz * cam.fz;
+          const right = dx * cam.rx + dz * cam.rz;
+          const arrow = (fwd > 0 && Math.abs(right) < fwd * 0.35) ? '▲' : (right >= 0 ? '▶' : '◀');
+          text = `${arrow} ${wp.label} · ${dist.toFixed(0)}m`;
+          if (wp.label.includes('NEXUS') || wp.label.includes('RIFT')) color = '#f5d0fe';
+          else if (wp.label.includes('Ch 4')) color = '#fda4af';
+          else if (wp.label.includes('Ch 1') || wp.label.includes('Ch 3')) color = '#fde047';
+        }
+        ctx.save();
+        ctx.font = 'bold 11px monospace';
+        const w = Math.min(canvas.width - 24, ctx.measureText(text).width + 20);
+        const x = (canvas.width - w) * 0.5;
+        const y = 10;
+        ctx.fillStyle = 'rgba(9,13,20,0.82)';
+        ctx.fillRect(x, y, w, 22);
+        ctx.strokeStyle = 'rgba(56,189,248,0.5)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, w, 22);
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.fillText(text, canvas.width * 0.5, y + 15);
+        ctx.restore();
+      }
+
       function render() {
         const W = canvas.width, H = canvas.height;
         const cam = getCamera();
         const showDebug = document.getElementById('debugTrace').checked;
+        labelQueue = [];
 
         const sky = ctx.createLinearGradient(0, 0, 0, H);
         if (currentRegion === 'convergence') {
@@ -1620,6 +1782,7 @@
           drawGroundCircle(ANOMALY.x, ANOMALY.z, ANOMALY.r, 'rgba(217,70,239,0.13)', 'rgba(232,121,249,0.75)', cam);
         } else if (currentRegion === 'convergence') {
           drawGroundCircle(0, -6.8, 5.2 + Math.sin(simTime * 2.5) * 0.4, 'rgba(232,121,249,0.14)', 'rgba(240,171,252,0.85)', cam, true);
+          drawGroundCircle(0, -6.8, 3.0 + Math.cos(simTime * 3.1) * 0.25, 'rgba(192,132,252,0.16)', 'rgba(255,255,255,0.65)', cam, false);
         }
 
         // Active Calamity Shield coverage rings
@@ -1645,20 +1808,29 @@
 
         const drawables = [];
 
-        // Regional Landmark (Shelter Zero on surface / Metro Tunnel Arch underground)
+        // Regional Landmark (Shelter Zero / Broken Metro Arch / Convergence Monoliths)
         if (currentRegion === 'ashlands') {
           drawables.push({
             depth: Math.hypot(-cam.x, -11.5 - cam.z),
             draw: () => {
               drawBox(0, 0, -11.5, 6.2, 3.0, 3.6, '#334155', false, cam);
               drawBox(0, 0, -9.6, 1.8, 2.2, 0.25, '#0f172a', false, cam);
-              const lbl = project(0, 3.5, -11.5, cam);
-              if (lbl) {
-                ctx.fillStyle = '#e2e8f0';
-                ctx.font = 'bold 12px sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText('SHELTER ZERO', lbl.sx, lbl.sy);
-              }
+              const lbl = project(0, 3.55, -11.5, cam);
+              if (lbl) queueLabel('SHELTER ZERO', lbl.sx, lbl.sy, '#e2e8f0', 'bold 11px sans-serif', lbl.depth, 2, 28);
+            },
+          });
+        } else if (currentRegion === 'convergence') {
+          drawables.push({
+            depth: Math.hypot(-cam.x, -11.8 - cam.z),
+            draw: () => {
+              const pulseY = 0.28 * Math.sin(simTime * 2.2);
+              drawBox(-5.2, 0, -11.2, 1.2, 5.4, 1.2, '#1e1033', false, cam, 1, '#e879f9');
+              drawBox(5.2, 0, -11.2, 1.2, 5.4, 1.2, '#1e1033', false, cam, 1, '#e879f9');
+              drawBox(0, 4.9 + pulseY, -11.2, 11.4, 0.55, 0.85, '#3b0764', true, cam, 0.92, '#f5d0fe');
+              drawBox(-2.9, 1.2 - pulseY, -10.8, 0.65, 2.6, 0.65, '#701a75', false, cam, 0.85, '#f0abfc');
+              drawBox(2.9, 1.2 + pulseY, -10.8, 0.65, 2.6, 0.65, '#701a75', false, cam, 0.85, '#f0abfc');
+              const lbl = project(0, 6.2, -11.2, cam);
+              if (lbl) queueLabel('THE CONVERGENCE', lbl.sx, lbl.sy, '#f5d0fe', 'bold 12px sans-serif', lbl.depth, 2, 32);
             },
           });
         } else {
@@ -1669,12 +1841,7 @@
               drawBox(5.5, 0, -10.5, 1.8, 4.2, 1.8, '#1e293b', false, cam, 1, '#22d3ee');
               drawBox(0, 3.6, -10.5, 12.8, 0.8, 1.6, '#0f172a', false, cam, 1, '#38bdf8');
               const lbl = project(0, 4.8, -10.5, cam);
-              if (lbl) {
-                ctx.fillStyle = '#67e8f9';
-                ctx.font = 'bold 12px sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText('BROKEN METRO — SECTOR 4', lbl.sx, lbl.sy);
-              }
+              if (lbl) queueLabel('BROKEN METRO — SECTOR 4', lbl.sx, lbl.sy, '#67e8f9', 'bold 11px sans-serif', lbl.depth, 2, 30);
             },
           });
         }
@@ -1694,78 +1861,73 @@
                 const on = getPowerGrid().powered;
                 drawBox(s.gx, 0, s.gz, 0.75, 1.9, 0.75, on ? '#06b6d4' : '#475569', false, cam, 1, on ? '#a5f3fc' : '#f43f5e');
                 const lbl = project(s.gx, 2.4, s.gz, cam);
-                if (lbl && lbl.depth < 20) {
-                  ctx.fillStyle = on ? '#67e8f9' : '#fda4af';
-                  ctx.font = 'bold 12px sans-serif';
-                  ctx.textAlign = 'center';
-                  ctx.fillText(on ? 'CALAMITY SHIELD' : 'SHIELD [NO POWER]', lbl.sx, lbl.sy);
-                }
+                if (lbl) queueLabel(on ? 'CALAMITY SHIELD' : 'SHIELD [NO POWER]', lbl.sx, lbl.sy, on ? '#67e8f9' : '#fda4af', 'bold 11px sans-serif', lbl.depth, on ? 1 : 2, 18);
               } else if (s.type === 'solar') {
                 drawBox(s.gx, 0, s.gz, 0.25, 1.0, 0.25, '#475569', false, cam);
                 drawBox(s.gx, 1.0, s.gz, 1.5, 0.14, 1.1, '#0284c7', false, cam, 1, '#fde047');
                 const lbl = project(s.gx, 1.55, s.gz, cam);
-                if (lbl && lbl.depth < 20) {
-                  ctx.fillStyle = '#fde047';
-                  ctx.font = 'bold 11px sans-serif';
-                  ctx.textAlign = 'center';
-                  ctx.fillText('SOLAR +10kW', lbl.sx, lbl.sy);
-                }
+                if (lbl) queueLabel('SOLAR +10kW', lbl.sx, lbl.sy, '#fde047', 'bold 10px sans-serif', lbl.depth, 1, 16);
               } else if (s.type === 'turret') {
                 const on = getPowerGrid().powered;
                 drawBox(s.gx, 0, s.gz, 0.6, 1.15, 0.6, '#334155', false, cam);
                 drawBox(s.gx, 1.15, s.gz, 0.42, 0.42, 0.68, on ? '#22d3ee' : '#64748b', false, cam, 1, on ? '#cffafe' : '#f43f5e');
                 const lbl = project(s.gx, 2.0, s.gz, cam);
-                if (lbl && lbl.depth < 20) {
-                  ctx.fillStyle = on ? '#67e8f9' : '#fda4af';
-                  ctx.font = 'bold 11px sans-serif';
-                  ctx.textAlign = 'center';
-                  ctx.fillText(on ? 'AUTO-TURRET' : 'TURRET [OFF]', lbl.sx, lbl.sy);
-                }
+                if (lbl) queueLabel(on ? 'AUTO-TURRET' : 'TURRET [OFF]', lbl.sx, lbl.sy, on ? '#67e8f9' : '#fda4af', 'bold 10px sans-serif', lbl.depth, on ? 1 : 2, 16);
               } else if (s.type === 'hydro') {
                 const on = getPowerGrid().powered;
                 drawBox(s.gx, 0, s.gz, 1.25, 1.1, 0.95, on ? '#10b981' : '#475569', false, cam, 0.92, on ? '#a7f3d0' : '#f43f5e');
                 const lbl = project(s.gx, 1.55, s.gz, cam);
-                if (lbl && lbl.depth < 20) {
-                  ctx.fillStyle = on ? '#6ee7b7' : '#fda4af';
-                  ctx.font = 'bold 11px sans-serif';
-                  ctx.textAlign = 'center';
+                if (lbl) {
                   const pct = Math.min(100, Math.round(((s.growTimer ?? 0) / HYDRO_INTERVAL) * 100));
-                  ctx.fillText(on ? `HYDRO ${pct}%` : 'HYDRO [OFF]', lbl.sx, lbl.sy);
+                  queueLabel(on ? `HYDRO ${pct}%` : 'HYDRO [OFF]', lbl.sx, lbl.sy, on ? '#6ee7b7' : '#fda4af', 'bold 10px sans-serif', lbl.depth, 1, 16);
                 }
               }
             },
           });
         }
 
-        // World resource nodes & beacons
+        // World resource nodes, beacons, portals & Silent Core Nexus
         for (const n of nodes) {
           drawables.push({
             depth: Math.hypot(n.x - cam.x, n.z - cam.z),
             draw: () => {
               if (n.kind === 'resource' && n.remaining <= 0) {
                 const p = project(n.x, 0.5, n.z, cam);
-                if (p) {
-                  ctx.fillStyle = 'rgba(226,232,240,0.6)';
-                  ctx.font = '12px monospace';
-                  ctx.textAlign = 'center';
-                  ctx.fillText(`Respawn ${Math.ceil(n.respawnTimer)}s`, p.sx, p.sy);
-                }
+                if (p) queueLabel(`Respawn ${Math.ceil(n.respawnTimer)}s`, p.sx, p.sy, 'rgba(226,232,240,0.7)', '10px monospace', p.depth, 0, 14);
                 return;
               }
               const isUsed = n.singleUse && n.used;
               const isHi = currentTarget === n;
+              if (n.kind === 'nexus') {
+                const bob = 0.25 * Math.sin(simTime * 3.0);
+                // Pedestal base
+                drawBox(n.x, 0, n.z, 2.2, 0.45, 2.2, '#1e1b4b', isHi, cam, 0.98, '#e879f9');
+                // Inner glowing pillar
+                drawBox(n.x, 0.45, n.z, 0.65, 1.85, 0.65, '#a21caf', true, cam, 0.85, '#f5d0fe');
+                // Floating cosmic crystal core
+                drawBox(n.x, 2.25 + bob, n.z, 1.05, 1.05, 1.05, '#f0abfc', true, cam, 0.96, '#ffffff');
+                drawBox(n.x, 3.45 - bob * 0.6, n.z, 0.48, 0.48, 0.48, '#ffffff', true, cam, 0.9, '#e879f9');
+                const lbl = project(n.x, 4.35, n.z, cam);
+                if (lbl) queueLabel(isHi ? '[E] SILENT CORE NEXUS' : 'SILENT CORE NEXUS', lbl.sx, lbl.sy, '#f5d0fe', 'bold 12px sans-serif', lbl.depth, 3, 30);
+                return;
+              }
               drawBox(n.x, 0, n.z, n.w, n.h, n.w, isUsed ? '#475569' : n.color, isHi, cam);
-              const lbl = project(n.x, n.h + 0.45, n.z, cam);
-              if (lbl && lbl.depth < 18) {
-                ctx.fillStyle = isHi ? '#fef08a' : (isUsed ? '#94a3b8' : '#f8fafc');
-                ctx.font = isHi ? 'bold 12px sans-serif' : '12px sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText(
-                  isUsed
-                    ? (n.kind === 'discovery' ? 'Scanned' : 'Used (Locked)')
-                    : (n.kind === 'resource' ? `${n.displayName} (${n.remaining})` : (n.shortLabel ?? n.label)),
+              const lbl = project(n.x, n.h + 0.48, n.z, cam);
+              if (lbl) {
+                const text = isUsed
+                  ? (n.kind === 'discovery' ? 'Scanned' : 'Used (Locked)')
+                  : (n.kind === 'resource' ? `${n.displayName} (${n.remaining})` : (n.shortLabel ?? n.label));
+                const pri = isHi ? 3 : (n.kind === 'portal' ? 3 : (n.kind === 'discovery' || n.kind === 'relay' ? 2 : 1));
+                const maxD = (n.kind === 'portal' || isHi) ? 26 : (n.kind === 'discovery' || n.kind === 'relay' ? 20 : 15);
+                queueLabel(
+                  text,
                   lbl.sx,
                   lbl.sy,
+                  isHi ? '#fef08a' : (isUsed ? '#94a3b8' : (n.kind === 'discovery' ? '#fde047' : '#f8fafc')),
+                  isHi ? 'bold 11px sans-serif' : '11px sans-serif',
+                  lbl.depth,
+                  pri,
+                  maxD,
                 );
               }
             },
@@ -1799,7 +1961,7 @@
           });
         }
 
-        // Enemies (Infected, Ash Stalker, Ashlands Colossus World Boss)
+        // Enemies (Infected, Ash Stalker, Convergence Sentinel, Ashlands Colossus World Boss)
         for (const en of enemies) {
           if (en.state === 'Dead') continue;
           drawables.push({
@@ -1818,44 +1980,33 @@
                 drawBox(en.x, 1.25, en.z + 0.35, 0.58, 0.58, 0.58, '#f0abfc', true, cam, 0.95, '#ffffff');
                 // Head crown
                 drawBox(en.x, 2.4, en.z, 0.85, 0.72, 0.82, '#0f172a', false, cam, 1, '#e879f9');
-                const lbl = project(en.x, 3.6, en.z, cam);
-                if (lbl && lbl.depth < 28) {
-                  ctx.fillStyle = en.state === 'Charge' ? '#fecdd3' : '#f5d0fe';
-                  ctx.font = 'bold 12px sans-serif';
-                  ctx.textAlign = 'center';
-                  ctx.fillText(en.state === 'Charge' ? 'COLOSSUS [SLAM!]' : 'COLOSSUS [BOSS]', lbl.sx, lbl.sy);
-                }
+                const lbl = project(en.x, 3.65, en.z, cam);
+                if (lbl) queueLabel(en.state === 'Charge' ? 'COLOSSUS [SLAM!]' : 'COLOSSUS [BOSS]', lbl.sx, lbl.sy, en.state === 'Charge' ? '#fecdd3' : '#f5d0fe', 'bold 11px sans-serif', lbl.depth, 3, 28);
               } else if (en.kind === 'stalker') {
                 const col = en.state === 'Attack' ? '#e11d48' : (en.state === 'Chase' ? '#9333ea' : '#581c87');
                 drawBox(en.x, 0, en.z, 0.56, 1.35, 0.65, col, en.state === 'Attack', cam, 1, '#fda4af');
                 drawBox(en.x, 1.35, en.z, 0.34, 0.3, 0.42, '#090d14', false, cam, 1, '#fb7185');
                 const lbl = project(en.x, 2.05, en.z, cam);
-                if (lbl && lbl.depth < 24) {
+                if (lbl && lbl.depth < 22) {
                   const bw = 44;
                   ctx.fillStyle = 'rgba(0,0,0,0.65)';
                   ctx.fillRect(lbl.sx - bw * 0.5, lbl.sy - 8, bw, 6);
                   ctx.fillStyle = '#c084fc';
                   ctx.fillRect(lbl.sx - bw * 0.5, lbl.sy - 8, bw * (en.hp / en.maxHp), 6);
-                  ctx.fillStyle = '#f5d0fe';
-                  ctx.font = 'bold 11px sans-serif';
-                  ctx.textAlign = 'center';
-                  ctx.fillText(`STALKER [${en.state}]`, lbl.sx, lbl.sy - 12);
+                  queueLabel(`${en.name === 'Convergence Sentinel' ? 'SENTINEL' : 'STALKER'} [${en.state}]`, lbl.sx, lbl.sy - 14, '#f5d0fe', 'bold 10px sans-serif', lbl.depth, 2, 20);
                 }
               } else {
                 const col = en.state === 'Attack' ? '#ef4444' : (en.state === 'Chase' ? '#f97316' : '#84cc16');
                 drawBox(en.x, 0, en.z, 0.72, 1.5, 0.55, col, en.state === 'Attack', cam, 1, '#fee2e2');
                 drawBox(en.x, 1.5, en.z, 0.42, 0.42, 0.42, '#1f2937', false, cam, 1, col);
                 const lbl = project(en.x, 2.25, en.z, cam);
-                if (lbl && lbl.depth < 24) {
+                if (lbl && lbl.depth < 22) {
                   const bw = 44;
                   ctx.fillStyle = 'rgba(0,0,0,0.65)';
                   ctx.fillRect(lbl.sx - bw * 0.5, lbl.sy - 8, bw, 6);
                   ctx.fillStyle = '#f43f5e';
                   ctx.fillRect(lbl.sx - bw * 0.5, lbl.sy - 8, bw * (en.hp / en.maxHp), 6);
-                  ctx.fillStyle = '#fef2f2';
-                  ctx.font = 'bold 11px sans-serif';
-                  ctx.textAlign = 'center';
-                  ctx.fillText(`INFECTED [${en.state}]`, lbl.sx, lbl.sy - 12);
+                  queueLabel(`INFECTED [${en.state}]`, lbl.sx, lbl.sy - 14, '#fef2f2', 'bold 10px sans-serif', lbl.depth, 2, 20);
                 }
               }
             },
@@ -1933,6 +2084,12 @@
           ctx.fillStyle = isPlayerShielded() ? 'rgba(34,211,238,0.06)' : 'rgba(245,158,11,0.12)';
           ctx.fillRect(0, 0, canvas.width, canvas.height);
         }
+
+        // Flush smart decluttered floating labels on top of geometry
+        flushLabels(W, H);
+
+        // Top-center Story Objective Waypoint Compass
+        drawStoryCompass(cam);
 
         // Tactical Ashlands Radar Minimap (bottom-right)
         drawMinimap();
