@@ -1,0 +1,135 @@
+name: Fourth Calamity CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  ue5-static-check:
+    name: UE 5.5 Project & C++ Static Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate .uproject JSON and C++ conventions
+        run: |
+          python3 - <<'EOF'
+          import json, os, re, sys
+
+          uproj = json.load(open("FourthCalamity.uproject"))
+          assert uproj["EngineAssociation"] == "5.5", f"Expected UE 5.5, got {uproj['EngineAssociation']}"
+          print("uproject OK:", uproj["EngineAssociation"], "plugins:", len(uproj["Plugins"]))
+
+          root = "Source/FourthCalamity"
+          errors, files = [], []
+          for dp, _, fns in os.walk(root):
+              for fn in sorted(fns):
+                  if fn.endswith((".h", ".cpp")):
+                      files.append(os.path.join(dp, fn))
+
+          for path in files:
+              rel = os.path.relpath(path, root)
+              text = open(path).read()
+              if text.count("{") != text.count("}"):
+                  errors.append(f"{rel}: unbalanced braces")
+              if text.count("(") != text.count(")"):
+                  errors.append(f"{rel}: unbalanced parens")
+              for inc in re.findall(r'#include\s+"([^"]+)"', text):
+                  if inc.endswith(".generated.h"):
+                      continue
+                  if inc.startswith(("Core/", "Characters/", "Interaction/", "Survival/", "Gathering/", "Inventory/", "Crafting/", "Building/", "Combat/", "AI/", "Multiplayer/", "Calamity/")) or inc == "FourthCalamity.h":
+                      if not os.path.exists(os.path.join(root, inc)):
+                          errors.append(f"{rel}: missing local include {inc}")
+              if path.endswith(".h") and re.search(r'\b(UCLASS|UINTERFACE|USTRUCT)\b', text):
+                  includes = re.findall(r'#include\s+"([^"]+)"', text)
+                  if not includes or not includes[-1].endswith(".generated.h"):
+                      errors.append(f"{rel}: .generated.h must be the last #include")
+              if path.endswith(".h"):
+                  cpp_path = path[:-2] + ".cpp"
+                  if os.path.exists(cpp_path):
+                      cpp_text = open(cpp_path).read()
+                      for m in re.finditer(r'UFUNCTION\(([^)]*)\)\s*\n\s*\w+\s+(\w+)\s*\(', text):
+                          spec, name = m.group(1), m.group(2)
+                          if "WithValidation" in spec and f"{name}_Validate(" not in cpp_text:
+                              errors.append(f"{rel}: missing {name}_Validate")
+                          if ("Server" in spec or "Client" in spec) and f"{name}_Implementation(" not in cpp_text:
+                              errors.append(f"{rel}: missing {name}_Implementation")
+                      for prop in re.findall(r'UPROPERTY\([^)]*Replicated[^)]*\)\s*\n\s*[\w<>:*,\s]+\s+(\w+)\s*(?:=|;)', text):
+                          if re.search(rf'DOREPLIFETIME(?:_CONDITION)?\([^,]+,\s*{prop}(?:\s*,|\s*\))', cpp_text) is None:
+                              errors.append(f"{rel}: {prop} missing from DOREPLIFETIME")
+
+          print(f"Checked {len(files)} C++ files.")
+          if errors:
+              for e in errors:
+                  print("ERROR:", e)
+              sys.exit(1)
+          print("Static UE 5.5 C++ checks PASSED.")
+          EOF
+
+  backend-ci:
+    name: Backend Build, Unit & Integration Tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: fourthcalamity
+          POSTGRES_PASSWORD: fc_dev_password
+          POSTGRES_DB: fourth_calamity
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fourthcalamity -d fourth_calamity"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: Backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: Backend/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Build TypeScript
+        run: npm run build
+      - name: Run unit tests
+        run: npm test
+      - name: Apply SQL migrations
+        env:
+          PGPASSWORD: fc_dev_password
+        run: |
+          psql -h 127.0.0.1 -U fourthcalamity -d fourth_calamity -v ON_ERROR_STOP=1 -f migrations/001_initial_schema.sql
+          psql -h 127.0.0.1 -U fourthcalamity -d fourth_calamity -v ON_ERROR_STOP=1 -f migrations/002_economy_and_transfer.sql
+      - name: Start API & run integration tests
+        env:
+          NODE_ENV: development
+          PORT: "3000"
+          DATABASE_URL: postgres://fourthcalamity:fc_dev_password@127.0.0.1:5432/fourth_calamity
+          REDIS_URL: redis://127.0.0.1:6379
+        run: |
+          node dist/src/main.js &
+          API_PID=$!
+          trap "kill $API_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 20); do
+            if curl -sf http://127.0.0.1:3000/api/health >/dev/null; then break; fi
+            sleep 1
+          done
+          RUN_INTEGRATION_TESTS=1 npm run test:integration

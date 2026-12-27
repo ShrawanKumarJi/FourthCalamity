@@ -16,6 +16,10 @@ import { TradesController } from './economy/trades.controller';
 import { TradesService } from './economy/trades.service';
 import { TransfersController } from './world/transfers.controller';
 import { TransfersService } from './world/transfers.service';
+import { FactionsController } from './factions/factions.controller';
+import { FactionsService } from './factions/factions.service';
+import { WorldEventsController } from './world/events.controller';
+import { WorldEventsService } from './world/events.service';
 
 @Module({
   controllers: [
@@ -27,6 +31,8 @@ import { TransfersService } from './world/transfers.service';
     ShardsController,
     TradesController,
     TransfersController,
+    FactionsController,
+    WorldEventsController,
   ],
   providers: [
     DatabaseService,
@@ -38,6 +44,8 @@ import { TransfersService } from './world/transfers.service';
     ShardsService,
     TradesService,
     TransfersService,
+    FactionsService,
+    WorldEventsService,
   ],
 })
 export class AppModule {}

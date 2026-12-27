@@ -172,5 +172,49 @@ describe('Backend Live Integration (PostgreSQL + Redis)', { skip: !runIntegratio
       body: JSON.stringify({ transferToken: prep.transferToken }),
     });
     assert.equal(claim2.status, 404);
+
+    // Phase 2+: Factions, Settlement Permissions, and World Events
+    const factionRes = await fetch(`${baseUrl}/factions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ factionName: `Vanguard-${Date.now()}`, founderCharacterId: character.id }),
+    });
+    assert.equal(factionRes.status, 201);
+    const faction = (await factionRes.json()) as { id: string };
+
+    const addMemRes = await fetch(`${baseUrl}/factions/${faction.id}/members`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ characterId: char2.id, role: 'officer' }),
+    });
+    assert.equal(addMemRes.status, 201);
+
+    const members = (await (await fetch(`${baseUrl}/factions/${faction.id}/members`)).json()) as Array<{ role: string }>;
+    assert.equal(members.length, 2);
+
+    const permRes = await fetch(`${baseUrl}/settlements/${settlement.id}/permissions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ characterId: char2.id, role: 'builder' }),
+    });
+    assert.equal(permRes.status, 201);
+
+    const perms = (await (await fetch(`${baseUrl}/settlements/${settlement.id}/permissions`)).json()) as Array<{ role: string }>;
+    assert.equal(perms.length, 2);
+
+    const evtRes = await fetch(`${baseUrl}/world-events`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        regionId: 'ashlands',
+        eventType: 'radiation_storm',
+        calamityPhase: 1,
+        payload: { intensity: 'high' },
+      }),
+    });
+    assert.equal(evtRes.status, 201);
+
+    const events = (await (await fetch(`${baseUrl}/world-events?regionId=ashlands`)).json()) as Array<{ event_type: string }>;
+    assert.ok(events.some((e) => e.event_type === 'radiation_storm'));
   });
 });

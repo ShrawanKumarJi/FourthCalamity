@@ -1,5 +1,5 @@
-import { Body, Controller, Param, ParseUUIDPipe, Post } from '@nestjs/common';
-import { IsNumber, IsObject, IsOptional, IsString, IsUUID, Length, Min } from 'class-validator';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post } from '@nestjs/common';
+import { IsIn, IsNumber, IsObject, IsOptional, IsString, IsUUID, Length, Min } from 'class-validator';
 import { SettlementsService } from './settlements.service';
 
 class CreateSettlementDto {
@@ -33,6 +33,14 @@ class AddStructureDto {
   structureData?: Record<string, unknown>;
 }
 
+class GrantPermissionDto {
+  @IsUUID()
+  characterId: string;
+
+  @IsIn(['owner', 'builder', 'member'])
+  role: 'owner' | 'builder' | 'member';
+}
+
 @Controller('settlements')
 export class SettlementsController {
   constructor(private readonly settlementsService: SettlementsService) {}
@@ -58,5 +66,18 @@ export class SettlementsController {
       dto.health,
       dto.structureData,
     );
+  }
+
+  @Post(':id/permissions')
+  grantPermission(
+    @Param('id', ParseUUIDPipe) settlementId: string,
+    @Body() dto: GrantPermissionDto,
+  ) {
+    return this.settlementsService.grantPermission(settlementId, dto.characterId, dto.role);
+  }
+
+  @Get(':id/permissions')
+  listPermissions(@Param('id', ParseUUIDPipe) settlementId: string) {
+    return this.settlementsService.listPermissions(settlementId);
   }
 }
