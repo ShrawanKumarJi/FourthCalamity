@@ -27,6 +27,10 @@ Double-click `index.html` in Chrome, Edge, or Firefox (no server or internet req
   - **`Ash Stalker`**: Fast obsidian-purple ambush hunter (`60 HP`, `3.2 m/s`, `10.5 m` aggro, `+5 Scrap`, `+30 XP`).
   - **`Ashlands Colossus` (World Boss)**: Guards Crimson Basin (`320 HP`) with a glowing **magenta Core weak-point (`1.6×` crit)**, dynamic Boss Health Bar HUD, **`Charge → Shockwave Slam`** (`4.8 m` dodgable warning ring), and **`Enraged`** phase below `50%` HP. Drops **`+1 Calamity Core`** (Tier 5), **`+15 Scrap`**, **`+150 XP`**.
 - **Overcharged Pulse Upgrade**: Craft `4 Scrap + 1 Calamity Core` for a permanent **`+15` Pulse Pistol damage** boost.
+- **Faction Allegiance, Territory Relays & Multi-Region Travel (`Phase 16`)**:
+  - Choose one of the 4 GDD factions (**The Vanguard** `+5 dmg`, **Genesis Collective** `-30% RAD`, **The Outlanders** `+1 Scrap / harvest`, **The Ascended** `+25% XP`).
+  - Press `[E]` at **Rust Relay** (Ashlands) or **Metro Relay** (Broken Metro) to claim strategic territory (`+100 XP` first capture, color-coded flag & radar triangle).
+  - Enter the glowing **`METRO PORTAL`** at `(-9.5, 4.2)` to descend into **Broken Metro (Underground)** — sheltered from surface Radiation Storms, stocked with high-yield **`+4` Scrap** nodes & `2` fast `Metro Stalkers`, with a **`SURFACE LIFT`** portal back to Shelter Zero.
 - **Research & Lore Codex**: 4 unlockable Ashlands logs matching `Backend/migrations/004_research_and_territory.sql` (`log_shelter_zero`, `signal_broken_metro`, `sample_crimson_basin`, `bp_calamity_shield`) driving **Survivor Rank** (`Survivor` → `Settler` → `Engineer` → `Pioneer` → `Architect`).
 
 ## World Ops & Admin Dashboard (`admin.html`)

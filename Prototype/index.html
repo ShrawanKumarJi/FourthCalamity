@@ -218,6 +218,19 @@
         <p id="loreBody" class="text-slate-300" style="margin:0; line-height:1.45;"></p>
       </div>
     </div>
+
+    <!-- Faction Allegiance, Territory Control & Region Travel -->
+    <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-2 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="font-semibold">Faction Allegiance &amp; Territories <span class="font-normal text-[var(--muted-foreground)]">(Capture Relay flags &amp; Metro Portal with [E])</span></span>
+        <span class="font-mono text-[11px]">
+          Region: <strong id="regionBadge" class="text-cyan-200">The Ashlands</strong> ·
+          Relays: <strong id="relayCount" class="text-emerald-400">0</strong>/2 ·
+          Active Perk: <strong id="perkBadge" class="text-amber-100">+5 Pistol Dmg</strong>
+        </span>
+      </div>
+      <div id="factionList" class="grid grid-cols-2 lg:grid-cols-4 gap-1.5"></div>
+    </div>
   </div>
 
   <script>
@@ -341,6 +354,13 @@
         },
       ];
 
+      const FACTIONS = [
+        { id: 'vanguard', name: 'The Vanguard', perk: '+5 Pistol Dmg', color: '#fb7185' },
+        { id: 'genesis', name: 'Genesis Collective', perk: '-30% RAD Gain', color: '#34d399' },
+        { id: 'outlanders', name: 'The Outlanders', perk: '+1 Scrap / Node', color: '#fbbf24' },
+        { id: 'ascended', name: 'The Ascended', perk: '+25% XP Gain', color: '#e879f9' },
+      ];
+
       function getRankFromXp(val) {
         if (val >= 500) return 'Architect';
         if (val >= 320) return 'Pioneer';
@@ -358,6 +378,11 @@
       let simTime = 0;
 
       let player, inv, nodes, structures, enemies, currentTarget, lastInteractTime, lastShotTime, survivalAccum;
+      let regions = {};
+      let currentRegion = 'ashlands';
+      let playerFaction = 'vanguard';
+      let claimedRelays = {};
+      let lastFactionRendered = '';
       let ammo = MAG_SIZE;
       let tracer = null;
       let turretTracers = [];
@@ -371,6 +396,58 @@
       let discoveredIds = [];
       let stormActive = false;
       let stormTimer = 0;
+
+      function getActiveFaction() {
+        return FACTIONS.find((f) => f.id === playerFaction) ?? FACTIONS[0];
+      }
+
+      function awardXp(amount) {
+        const mult = playerFaction === 'ascended' ? 1.25 : 1.0;
+        const gained = Math.round(amount * mult);
+        xp += gained;
+        return gained;
+      }
+
+      function renderFactionUI() {
+        const list = document.getElementById('factionList');
+        list.innerHTML = '';
+        for (const f of FACTIONS) {
+          const active = f.id === playerFaction;
+          const btn = document.createElement('button');
+          btn.className = 'p-2 rounded border text-left cursor-pointer';
+          btn.style.background = active ? 'rgba(255,255,255,0.08)' : 'var(--background)';
+          btn.style.borderColor = active ? f.color : 'var(--border)';
+          btn.innerHTML = `<div class="font-semibold" style="color:${f.color}">${f.name}</div>` +
+            `<div class="text-[11px] text-[var(--muted-foreground)] font-mono">${f.perk}</div>`;
+          btn.addEventListener('click', () => {
+            playerFaction = f.id;
+            sfx.craft();
+            logEvent(`[FACTION] Aligned with ${f.name} (${f.perk})`, 'ok');
+            showToast(`Joined ${f.name}`);
+            syncHud();
+          });
+          list.appendChild(btn);
+        }
+      }
+
+      function switchRegion(targetRegion, spawnX, spawnZ) {
+        if (!regions[targetRegion]) return;
+        regions[currentRegion] = { nodes, enemies };
+        currentRegion = targetRegion;
+        nodes = regions[currentRegion].nodes;
+        enemies = regions[currentRegion].enemies;
+        player.x = spawnX;
+        player.z = spawnZ;
+        player.y = 0;
+        player.vy = 0;
+        turretTracers = [];
+        currentTarget = null;
+        sfx.discovery();
+        const label = targetRegion === 'broken_metro' ? 'Broken Metro (Underground)' : 'The Ashlands (Surface)';
+        logEvent(`[TRAVEL] Entered ${label}`, 'build');
+        showToast(`Entered ${label}`);
+        syncHud();
+      }
 
       const ashParticles = Array.from({ length: 48 }, () => ({
         x: (Math.random() - 0.5) * 32,
@@ -449,16 +526,16 @@
         if (en.kind === 'boss') {
           inv.scrap += 15;
           inv.core = (inv.core ?? 0) + 1;
-          xp += 150;
+          const gotXp = awardXp(150);
           sfx.discovery();
-          logEvent(`[BOSS] ${byLabel} defeated ${en.name}! +15 Scrap, +1 Calamity Core, +150 XP`, 'ok');
-          showToast('BOSS DEFEATED! +1 Calamity Core (+150 XP)');
+          logEvent(`[BOSS] ${byLabel} defeated ${en.name}! +15 Scrap, +1 Calamity Core, +${gotXp} XP`, 'ok');
+          showToast(`BOSS DEFEATED! +1 Calamity Core (+${gotXp} XP)`);
         } else if (en.kind === 'stalker') {
           inv.scrap += 5;
-          xp += 30;
+          const gotXp = awardXp(30);
           sfx.craft();
-          logEvent(`[LOOT] ${byLabel} defeated ${en.name} → +5 scrap, +30 XP`, 'ok');
-          showToast(`Defeated ${en.name}! (+5 Scrap, +30 XP)`);
+          logEvent(`[LOOT] ${byLabel} defeated ${en.name} → +5 scrap, +${gotXp} XP`, 'ok');
+          showToast(`Defeated ${en.name}! (+5 Scrap, +${gotXp} XP)`);
         } else {
           inv.scrap += 3;
           logEvent(`[LOOT] ${byLabel} defeated ${en.name} → +3 scrap`, 'ok');
@@ -520,12 +597,15 @@
         xp = 0;
         weaponBonusDmg = 0;
         discoveredIds = [];
+        currentRegion = 'ashlands';
+        claimedRelays = {};
+        lastFactionRendered = '';
         stormActive = false;
         stormTimer = 0;
         document.getElementById('loreBox').classList.add('hidden');
         logEl.innerHTML = '';
 
-        nodes = [
+        const ashlandsNodes = [
           {
             id: 'beacon_repeat', kind: 'beacon', label: 'Inspect Test Beacon',
             x: -2.2, z: -0.5, w: 0.7, h: 1.8, color: '#f59e0b',
@@ -535,6 +615,17 @@
             id: 'cache_once', kind: 'cache', label: 'Salvage One-Time Cache',
             x: 2.3, z: -0.5, w: 0.9, h: 1.1, color: '#a855f7',
             singleUse: true, used: false, count: 0,
+          },
+          {
+            id: 'relay_rust', kind: 'relay', zoneId: 'rust_district', label: 'Rust Relay Flag', shortLabel: 'RUST RELAY',
+            x: -5.2, z: 2.0, w: 0.65, h: 2.2, color: '#94a3b8',
+            singleUse: false, used: false, count: 0,
+          },
+          {
+            id: 'portal_to_metro', kind: 'portal', targetRegion: 'broken_metro', spawnX: 0, spawnZ: 3.2,
+            label: 'Descend to Broken Metro', shortLabel: 'METRO PORTAL',
+            x: -9.5, z: 4.2, w: 1.4, h: 2.4, color: '#06b6d4',
+            singleUse: false, used: false, count: 0,
           },
           {
             id: 'scrap_1', kind: 'resource', resourceId: 'scrap', displayName: 'Scrap Metal',
@@ -580,14 +671,61 @@
           })),
         ];
 
+        const metroNodes = [
+          {
+            id: 'portal_to_ashlands', kind: 'portal', targetRegion: 'ashlands', spawnX: -7.5, spawnZ: 4.2,
+            label: 'Return to Ashlands Surface', shortLabel: 'SURFACE LIFT',
+            x: 0, z: 5.5, w: 1.4, h: 2.4, color: '#22d3ee',
+            singleUse: false, used: false, count: 0,
+          },
+          {
+            id: 'relay_metro', kind: 'relay', zoneId: 'metro_hub', label: 'Metro Hub Relay', shortLabel: 'METRO RELAY',
+            x: 0, z: -6.5, w: 0.65, h: 2.2, color: '#94a3b8',
+            singleUse: false, used: false, count: 0,
+          },
+          {
+            id: 'metro_scrap_1', kind: 'resource', resourceId: 'scrap', displayName: 'Rail Alloy',
+            x: -5.5, z: -2.0, w: 1.2, h: 1.1, color: '#38bdf8',
+            yieldAmt: 4, maxHarvests: 3, remaining: 3, respawnSec: 18, respawnTimer: 0,
+          },
+          {
+            id: 'metro_scrap_2', kind: 'resource', resourceId: 'scrap', displayName: 'Transit Conduit',
+            x: 5.8, z: -2.5, w: 1.2, h: 1.1, color: '#0ea5e9',
+            yieldAmt: 4, maxHarvests: 3, remaining: 3, respawnSec: 18, respawnTimer: 0,
+          },
+          {
+            id: 'metro_rad', kind: 'resource', resourceId: 'antirad', displayName: 'Subway Medkit',
+            x: -4.0, z: -7.0, w: 0.9, h: 1.0, color: '#e879f9',
+            yieldAmt: 1, maxHarvests: 2, remaining: 2, respawnSec: 22, respawnTimer: 0,
+          },
+        ];
+
+        const metroEnemies = [
+          { id: 'm_stalker_1', kind: 'stalker', name: 'Metro Stalker #1', homeX: -4.5, homeZ: -4.8, x: -4.5, z: -4.8, hp: 60, maxHp: 60, state: 'Patrol', lastAtk: -10, phase: 0.5 },
+          { id: 'm_stalker_2', kind: 'stalker', name: 'Metro Stalker #2', homeX: 4.8, homeZ: -5.2, x: 4.8, z: -5.2, hp: 60, maxHp: 60, state: 'Patrol', lastAtk: -10, phase: 2.8 },
+        ];
+
+        regions = {
+          ashlands: { nodes: ashlandsNodes, enemies },
+          broken_metro: { nodes: metroNodes, enemies: metroEnemies },
+        };
+        nodes = regions.ashlands.nodes;
+        enemies = regions.ashlands.enemies;
+
         document.getElementById('deadOverlay').classList.add('hidden');
-        logEvent('[AUTH] Spawned at Shelter Zero (+4 starter scrap, 4 Ashlands beacons active)');
+        logEvent('[AUTH] Spawned at Shelter Zero (2 regions, 4 factions, 2 Territory Relays)');
         syncHud();
       }
 
       function getPrompt(n) {
         if (n.kind === 'resource') return `Harvest ${n.displayName} (${n.remaining} left)`;
         if (n.kind === 'discovery') return `Scan ${n.label} (+${n.xp} XP)`;
+        if (n.kind === 'relay') {
+          const owner = claimedRelays[n.zoneId];
+          const fac = FACTIONS.find((f) => f.id === owner);
+          return owner === playerFaction ? `${n.label} (Held by ${fac.name})` : `Claim ${n.label} for ${getActiveFaction().name} (+100 XP)`;
+        }
+        if (n.kind === 'portal') return n.label;
         if (n.kind === 'beacon') return `${n.label} (uses: ${n.count})`;
         return n.label;
       }
@@ -638,8 +776,10 @@
 
         if (target.kind === 'resource') {
           target.remaining -= 1;
-          inv[target.resourceId] += target.yieldAmt;
-          logEvent(`[SERVER] +${target.yieldAmt} ${target.resourceId} (${target.remaining} left)`, 'ok');
+          const bonusScrap = (target.resourceId === 'scrap' && playerFaction === 'outlanders') ? 1 : 0;
+          const totalYield = target.yieldAmt + bonusScrap;
+          inv[target.resourceId] += totalYield;
+          logEvent(`[SERVER] +${totalYield} ${target.resourceId}${bonusScrap ? ' (+1 Outlanders)' : ''} (${target.remaining} left)`, 'ok');
           if (target.remaining === 0) {
             target.respawnTimer = target.respawnSec;
             logEvent(`[NODE] ${target.displayName} depleted; respawn in ${target.respawnSec}s`, 'warn');
@@ -650,13 +790,35 @@
           const disc = DISCOVERIES.find((d) => d.id === target.discoveryId);
           if (disc && !discoveredIds.includes(disc.id)) {
             discoveredIds.push(disc.id);
-            xp += disc.xp;
+            const gotXp = awardXp(disc.xp);
             if (disc.grantShield) inv.shield += 1;
             sfx.discovery();
-            logEvent(`[RESEARCH] Unlocked ${disc.id} (+${disc.xp} XP${disc.grantShield ? ', +1 Shield' : ''})`, 'ok');
+            logEvent(`[RESEARCH] Unlocked ${disc.id} (+${gotXp} XP${disc.grantShield ? ', +1 Shield' : ''})`, 'ok');
             openLoreEntry(disc);
             pushDiscoveryToApi(disc.id);
           }
+        } else if (target.kind === 'relay') {
+          const prevOwner = claimedRelays[target.zoneId];
+          const fac = getActiveFaction();
+          if (prevOwner === playerFaction) {
+            showToast(`Already held by ${fac.name}`);
+            return;
+          }
+          const firstClaim = !prevOwner;
+          claimedRelays[target.zoneId] = playerFaction;
+          target.color = fac.color;
+          sfx.discovery();
+          if (firstClaim) {
+            const gotXp = awardXp(100);
+            logEvent(`[TERRITORY] Claimed ${target.zoneId} for ${fac.name} (+${gotXp} XP)`, 'ok');
+            showToast(`Captured ${target.label}! (+${gotXp} XP)`);
+          } else {
+            logEvent(`[TERRITORY] Reassigned ${target.zoneId} to ${fac.name}`, 'build');
+            showToast(`${target.label} now ${fac.name}`);
+          }
+        } else if (target.kind === 'portal') {
+          switchRegion(target.targetRegion, target.spawnX, target.spawnZ);
+          return;
         } else {
           target.count += 1;
           if (target.singleUse) {
@@ -700,7 +862,7 @@
         const gx = Math.round(rawX / GRID_SIZE) * GRID_SIZE;
         const gz = Math.round(rawZ / GRID_SIZE) * GRID_SIZE;
         const inBounds = gx >= -16 && gx <= 16 && gz >= -10 && gz <= 16;
-        const overlap = structures.some((s) => s.gx === gx && s.gz === gz && s.type === selectedPiece);
+        const overlap = structures.some((s) => (s.region ?? 'ashlands') === currentRegion && s.gx === gx && s.gz === gz && s.type === selectedPiece);
         const hasKit = inv[selectedPiece] > 0;
         const valid = inBounds && !overlap && hasKit;
         let reason = 'Valid — Press [F] to place';
@@ -721,6 +883,7 @@
         inv[ghost.type] -= 1;
         structures.push({
           type: ghost.type,
+          region: currentRegion,
           gx: ghost.gx,
           gz: ghost.gz,
           axis: Math.abs(Math.sin(player.yaw)) > Math.abs(Math.cos(player.yaw)) ? 'z' : 'x',
@@ -769,7 +932,7 @@
         tracer = { x0: player.x, y0: player.y + 1.15, z0: player.z, x1: endX, y1: hitEnemy?.kind === 'boss' ? 1.8 : 1.0, z1: endZ, until: simTime + 0.14, hit: !!hitEnemy };
 
         if (hitEnemy) {
-          const baseDmg = WEAPON_DAMAGE + weaponBonusDmg;
+          const baseDmg = WEAPON_DAMAGE + weaponBonusDmg + (playerFaction === 'vanguard' ? 5 : 0);
           const isCrit = hitEnemy.kind === 'boss' && (hitEnemy._lastPerp ?? 1) <= 0.45;
           const dmg = isCrit ? Math.round(baseDmg * 1.6) : baseDmg;
           hitEnemy.hp = Math.max(0, hitEnemy.hp - dmg);
@@ -894,6 +1057,7 @@
 
       function saveGame() {
         try {
+          if (regions[currentRegion]) regions[currentRegion] = { nodes, enemies };
           const payload = {
             saveVersion: 2,
             player,
@@ -902,10 +1066,13 @@
             xp,
             weaponBonusDmg,
             discoveredIds,
+            currentRegion,
+            playerFaction,
+            claimedRelays,
             stormActive,
             structures,
             enemies,
-            nodes: nodes.map((n) => ({ id: n.id, used: n.used, count: n.count, remaining: n.remaining, respawnTimer: n.respawnTimer })),
+            nodes: nodes.map((n) => ({ id: n.id, used: n.used, count: n.count, remaining: n.remaining, respawnTimer: n.respawnTimer, color: n.color })),
           };
           localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
           logEvent(`[SAVE] Saved v2 (${structures.length} structures, ${xp} XP, ${discoveredIds.length}/4 logs)`, 'ok');
@@ -931,10 +1098,16 @@
           xp = data.xp ?? 0;
           weaponBonusDmg = data.weaponBonusDmg ?? 0;
           discoveredIds = Array.isArray(data.discoveredIds) ? data.discoveredIds : [];
+          playerFaction = data.playerFaction ?? 'vanguard';
+          claimedRelays = data.claimedRelays ?? {};
+          const targetReg = data.currentRegion && regions[data.currentRegion] ? data.currentRegion : 'ashlands';
+          currentRegion = targetReg;
+          nodes = regions[currentRegion].nodes;
+          enemies = data.enemies ?? regions[currentRegion].enemies;
+          regions[currentRegion].enemies = enemies;
           stormActive = Boolean(data.stormActive);
-          structures = (data.structures ?? []).map((s) => Object.assign({ lastFire: -10, growTimer: 0 }, s));
+          structures = (data.structures ?? []).map((s) => Object.assign({ region: 'ashlands', lastFire: -10, growTimer: 0 }, s));
           turretTracers = [];
-          enemies = data.enemies ?? enemies;
           if (Array.isArray(data.nodes)) {
             for (const sn of data.nodes) {
               const target = nodes.find((n) => n.id === sn.id);
@@ -944,6 +1117,7 @@
           lastScrapRendered = -1;
           lastCoreRendered = -1;
           lastDiscRendered = -1;
+          lastFactionRendered = '';
           document.getElementById('deadOverlay').classList.toggle('hidden', !player.dead);
           logEvent(`[LOAD] Restored v${data.saveVersion} (${structures.length} structures, ${xp} XP)`, 'ok');
           showToast('Save loaded!');
@@ -958,6 +1132,7 @@
         let produced = BASE_POWER_KW;
         let consumed = 0;
         for (const s of structures) {
+          if ((s.region ?? 'ashlands') !== currentRegion) continue;
           if (POWER_OUTPUT[s.type]) produced += POWER_OUTPUT[s.type];
           if (POWER_DRAW[s.type]) consumed += POWER_DRAW[s.type];
         }
@@ -966,7 +1141,7 @@
 
       function isPlayerShielded() {
         if (!getPowerGrid().powered) return false;
-        return structures.some((s) => s.type === 'shield' && Math.hypot(player.x - s.gx, player.z - s.gz) <= SHIELD_RADIUS);
+        return structures.some((s) => (s.region ?? 'ashlands') === currentRegion && s.type === 'shield' && Math.hypot(player.x - s.gx, player.z - s.gz) <= SHIELD_RADIUS);
       }
 
       function syncHud() {
@@ -1023,14 +1198,18 @@
         pMini.textContent = grid.powered ? `GRID +${grid.balance}kW` : `BROWNOUT ${grid.balance}kW`;
         pMini.style.color = grid.powered ? '#34d399' : '#fb7185';
 
-        const inRad = Math.hypot(player.x - ANOMALY.x, player.z - ANOMALY.z) <= ANOMALY.r;
+        const inRad = currentRegion === 'ashlands' && Math.hypot(player.x - ANOMALY.x, player.z - ANOMALY.z) <= ANOMALY.r;
         const shielded = isPlayerShielded();
         const stormBtn = document.getElementById('stormBtn');
         stormBtn.textContent = stormActive ? 'Storm: RADIATION' : 'Storm: Calm';
         stormBtn.style.borderColor = stormActive ? 'rgb(245,158,11)' : 'var(--border)';
 
         const badge = document.getElementById('zoneBadge');
-        if (shielded) {
+        if (currentRegion === 'broken_metro') {
+          badge.textContent = 'Zone: Broken Metro (Underground)';
+          badge.style.borderColor = 'rgba(34,211,238,0.8)';
+          badge.style.color = '#cffafe';
+        } else if (shielded) {
           badge.textContent = (inRad || stormActive) ? 'Zone: Shielded (RAD BLOCKED)' : 'Zone: Calamity Shield (Protected)';
           badge.style.borderColor = 'rgba(34,211,238,0.85)';
           badge.style.color = '#a5f3fc';
@@ -1088,6 +1267,15 @@
         if (lastDiscRendered !== discoveredIds.length) {
           lastDiscRendered = discoveredIds.length;
           renderCodexUI();
+        }
+        const activeFac = getActiveFaction();
+        document.getElementById('regionBadge').textContent = currentRegion === 'broken_metro' ? 'Broken Metro' : 'The Ashlands';
+        document.getElementById('relayCount').textContent = Object.keys(claimedRelays).length;
+        document.getElementById('perkBadge').textContent = activeFac.perk;
+        document.getElementById('perkBadge').style.color = activeFac.color;
+        if (lastFactionRendered !== playerFaction) {
+          lastFactionRendered = playerFaction;
+          renderFactionUI();
         }
       }
 
@@ -1185,7 +1373,12 @@
         const showDebug = document.getElementById('debugTrace').checked;
 
         const sky = ctx.createLinearGradient(0, 0, 0, H);
-        if (stormActive) {
+        if (currentRegion === 'broken_metro') {
+          sky.addColorStop(0, '#040a10');
+          sky.addColorStop(0.45, '#0b1e29');
+          sky.addColorStop(0.65, '#132a36');
+          sky.addColorStop(1, '#070f14');
+        } else if (stormActive) {
           sky.addColorStop(0, '#1e0e26');
           sky.addColorStop(0.42, '#5c2c1a');
           sky.addColorStop(0.6, '#7c3f1c');
@@ -1201,7 +1394,9 @@
 
         // Ground 2m grid (matches building snap grid)
         ctx.lineWidth = 1;
-        ctx.strokeStyle = buildMode ? 'rgba(56,189,248,0.28)' : 'rgba(148,163,184,0.16)';
+        ctx.strokeStyle = currentRegion === 'broken_metro'
+          ? 'rgba(34,211,238,0.22)'
+          : (buildMode ? 'rgba(56,189,248,0.28)' : 'rgba(148,163,184,0.16)');
         for (let i = -18; i <= 18; i += 2) {
           const a = project(i, 0, -18, cam), b = project(i, 0, 18, cam);
           if (a && b) { ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke(); }
@@ -1209,11 +1404,14 @@
           if (c && d) { ctx.beginPath(); ctx.moveTo(c.sx, c.sy); ctx.lineTo(d.sx, d.sy); ctx.stroke(); }
         }
 
-        // Crimson Basin radiation anomaly
-        drawGroundCircle(ANOMALY.x, ANOMALY.z, ANOMALY.r, 'rgba(217,70,239,0.13)', 'rgba(232,121,249,0.75)', cam);
+        // Crimson Basin radiation anomaly (surface only)
+        if (currentRegion === 'ashlands') {
+          drawGroundCircle(ANOMALY.x, ANOMALY.z, ANOMALY.r, 'rgba(217,70,239,0.13)', 'rgba(232,121,249,0.75)', cam);
+        }
 
         // Active Calamity Shield coverage rings
         for (const s of structures) {
+          if ((s.region ?? 'ashlands') !== currentRegion) continue;
           if (s.type === 'shield') {
             drawGroundCircle(s.gx, s.gz, SHIELD_RADIUS, 'rgba(34,211,238,0.11)', 'rgba(34,211,238,0.85)', cam);
           }
@@ -1221,6 +1419,7 @@
 
         // Placed floor plates drawn before standing objects
         for (const s of structures) {
+          if ((s.region ?? 'ashlands') !== currentRegion) continue;
           if (s.type === 'floor') {
             drawBox(s.gx, 0, s.gz, 1.98, 0.14, 1.98, '#64748b', false, cam, 0.95);
           }
@@ -1233,24 +1432,43 @@
 
         const drawables = [];
 
-        // Shelter Zero bunker landmark
-        drawables.push({
-          depth: Math.hypot(-cam.x, -11.5 - cam.z),
-          draw: () => {
-            drawBox(0, 0, -11.5, 6.2, 3.0, 3.6, '#334155', false, cam);
-            drawBox(0, 0, -9.6, 1.8, 2.2, 0.25, '#0f172a', false, cam);
-            const lbl = project(0, 3.5, -11.5, cam);
-            if (lbl) {
-              ctx.fillStyle = '#e2e8f0';
-              ctx.font = 'bold 12px sans-serif';
-              ctx.textAlign = 'center';
-              ctx.fillText('SHELTER ZERO', lbl.sx, lbl.sy);
-            }
-          },
-        });
+        // Regional Landmark (Shelter Zero on surface / Metro Tunnel Arch underground)
+        if (currentRegion === 'ashlands') {
+          drawables.push({
+            depth: Math.hypot(-cam.x, -11.5 - cam.z),
+            draw: () => {
+              drawBox(0, 0, -11.5, 6.2, 3.0, 3.6, '#334155', false, cam);
+              drawBox(0, 0, -9.6, 1.8, 2.2, 0.25, '#0f172a', false, cam);
+              const lbl = project(0, 3.5, -11.5, cam);
+              if (lbl) {
+                ctx.fillStyle = '#e2e8f0';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('SHELTER ZERO', lbl.sx, lbl.sy);
+              }
+            },
+          });
+        } else {
+          drawables.push({
+            depth: Math.hypot(-cam.x, -10.5 - cam.z),
+            draw: () => {
+              drawBox(-5.5, 0, -10.5, 1.8, 4.2, 1.8, '#1e293b', false, cam, 1, '#22d3ee');
+              drawBox(5.5, 0, -10.5, 1.8, 4.2, 1.8, '#1e293b', false, cam, 1, '#22d3ee');
+              drawBox(0, 3.6, -10.5, 12.8, 0.8, 1.6, '#0f172a', false, cam, 1, '#38bdf8');
+              const lbl = project(0, 4.8, -10.5, cam);
+              if (lbl) {
+                ctx.fillStyle = '#67e8f9';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('BROKEN METRO — SECTOR 4', lbl.sx, lbl.sy);
+              }
+            },
+          });
+        }
 
-        // Placed walls and shield emitters
+        // Placed walls and shield emitters (current region only)
         for (const s of structures) {
+          if ((s.region ?? 'ashlands') !== currentRegion) continue;
           if (s.type === 'floor') continue;
           drawables.push({
             depth: Math.hypot(s.gx - cam.x, s.gz - cam.z),
@@ -1497,8 +1715,8 @@
           if (p && p.depth < 24) ctx.fillRect(p.sx, p.sy, 2 * a.s, 2 * a.s);
         }
 
-        // Atmospheric radiation storm tint
-        if (stormActive) {
+        // Atmospheric radiation storm tint (surface only)
+        if (stormActive && currentRegion === 'ashlands') {
           ctx.fillStyle = isPlayerShielded() ? 'rgba(34,211,238,0.06)' : 'rgba(245,158,11,0.12)';
           ctx.fillRect(0, 0, canvas.width, canvas.height);
         }
@@ -1532,17 +1750,20 @@
         ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r);
         ctx.stroke();
 
-        // Crimson Anomaly zone
-        ctx.beginPath();
-        ctx.arc(cx + ANOMALY.x * scale, cy - ANOMALY.z * scale, ANOMALY.r * scale, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(217,70,239,0.22)';
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(232,121,249,0.6)';
-        ctx.stroke();
+        // Crimson Anomaly zone (surface only)
+        if (currentRegion === 'ashlands') {
+          ctx.beginPath();
+          ctx.arc(cx + ANOMALY.x * scale, cy - ANOMALY.z * scale, ANOMALY.r * scale, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(217,70,239,0.22)';
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(232,121,249,0.6)';
+          ctx.stroke();
+        }
 
-        // Placed structures & Calamity Shields
+        // Placed structures & Calamity Shields (current region)
         const gridPowered = getPowerGrid().powered;
         for (const s of structures) {
+          if ((s.region ?? 'ashlands') !== currentRegion) continue;
           const sx = cx + s.gx * scale;
           const sy = cy - s.gz * scale;
           if (s.type === 'shield') {
@@ -1569,7 +1790,7 @@
           }
         }
 
-        // Resources & Gold Discovery Beacons
+        // Resources, Gold Discovery Beacons, Relays & Portals
         for (const n of nodes) {
           if (n.kind === 'resource' && n.remaining <= 0) continue;
           if (n.singleUse && n.used) continue;
@@ -1583,6 +1804,20 @@
             ctx.lineTo(nx + pulse, ny);
             ctx.lineTo(nx, ny + pulse);
             ctx.lineTo(nx - pulse, ny);
+            ctx.closePath();
+            ctx.fill();
+          } else if (n.kind === 'portal') {
+            ctx.fillStyle = '#06b6d4';
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1;
+            ctx.fillRect(nx - 4, ny - 4, 8, 8);
+            ctx.strokeRect(nx - 4, ny - 4, 8, 8);
+          } else if (n.kind === 'relay') {
+            ctx.fillStyle = n.color;
+            ctx.beginPath();
+            ctx.moveTo(nx, ny - 4.5);
+            ctx.lineTo(nx + 4, ny + 3.5);
+            ctx.lineTo(nx - 4, ny + 3.5);
             ctx.closePath();
             ctx.fill();
           } else if (n.kind === 'resource') {
@@ -1637,7 +1872,7 @@
         ctx.fillStyle = 'rgba(203,213,225,0.75)';
         ctx.font = 'bold 9px monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('ASHLANDS RADAR', cx, cy + r + 11);
+        ctx.fillText(currentRegion === 'broken_metro' ? 'METRO RADAR' : 'ASHLANDS RADAR', cx, cy + r + 11);
       }
 
       function step(now) {
@@ -1698,12 +1933,13 @@
             player.hydration = Math.max(0, player.hydration - 1.0);
             if (!sprinting) player.stamina = Math.min(100, player.stamina + 14);
 
-            const inRad = Math.hypot(player.x - ANOMALY.x, player.z - ANOMALY.z) <= ANOMALY.r;
+            const inRad = currentRegion === 'ashlands' && Math.hypot(player.x - ANOMALY.x, player.z - ANOMALY.z) <= ANOMALY.r;
             const shielded = isPlayerShielded();
+            const radMult = playerFaction === 'genesis' ? 0.7 : 1.0;
             if (inRad && !shielded) {
-              player.radiation = Math.min(100, player.radiation + 12);
-            } else if (stormActive && !shielded) {
-              player.radiation = Math.min(100, player.radiation + 6);
+              player.radiation = Math.min(100, player.radiation + 12 * radMult);
+            } else if (stormActive && currentRegion === 'ashlands' && !shielded) {
+              player.radiation = Math.min(100, player.radiation + 6 * radMult);
             } else {
               player.radiation = Math.max(0, player.radiation - (shielded ? 3.5 : 1.5));
             }
@@ -1735,6 +1971,7 @@
           // Powered Settlement Automation (Defense Turrets & Hydroponics)
           if (getPowerGrid().powered) {
             for (const s of structures) {
+              if ((s.region ?? 'ashlands') !== currentRegion) continue;
               if (s.type === 'hydro') {
                 s.growTimer = (s.growTimer ?? 0) + dt;
                 if (s.growTimer >= HYDRO_INTERVAL) {
