@@ -2,13 +2,13 @@
 
 > Persistent-world, third-person sci-fi survival MMO built with **Unreal Engine 5.5** (C++ & Blueprints), a **TypeScript/NestJS + PostgreSQL 16 + Redis 7** backend, an offline **3D browser prototype & Admin Dashboard**, and a **low-spec Godot 4** starter client.
 
-## What's Inside (Merged on `main` via PRs #1–#8 · see [CHANGELOG.md](CHANGELOG.md))
+## What's Inside (Merged on `main` via PRs #1–#9 + Phase 10 PR #10 · see [CHANGELOG.md](CHANGELOG.md))
 
 | Component | Path | Status |
 | :--- | :--- | :--- |
 | **UE 5.5 C++ Project** | `FourthCalamity.uproject`, `Source/FourthCalamity/`, `Config/` | **49 C++ files** (static checks passing in CI; compile on UE 5.5 Windows PC) |
-| **Backend Persistence API** | `Backend/` | **31 REST endpoints**, 4 SQL migrations (`001`–`004`), Docker Compose, `8/8` unit tests + live Postgres/Redis integration tests **green** |
-| **GitHub Actions CI** | `.github/workflows/ci.yml` | Automated UE 5.5 + Godot 4 static checks + Backend build/unit/integration tests on every push/PR |
+| **Backend Persistence API** | `Backend/` | **31 REST endpoints**, 4 SQL migrations (`001`–`004`), global `SessionGuard` + CORS allowlist, Docker Compose, `11/11` unit tests + dual-mode live Postgres/Redis integration tests |
+| **GitHub Actions CI** | `.github/workflows/ci.yml` | Automated UE 5.5 + Godot 4 static checks + Backend build/unit/integration/strict-auth tests on every push/PR |
 | **Offline 3D Prototype** | `Prototype/index.html` | Zero-dependency, playable right now on any laptop (survival, gathering, crafting, 2m grid building, Calamity Shield, Radiation Storms, `Infected` AI, Save/Load, optional Live API sync) |
 | **World Ops Admin Dashboard** | `Prototype/admin.html` | Live KPI telemetry, Redis shard directory, Calamity event triggers, immutable ledger (with Demo Mode) |
 | **Low-Spec Godot 4 Client** | `Clients/Godot4/` | OpenGL 3 Compatibility **vertical slice** (`~100 MB` engine) for **4 GB RAM / 1 GB VRAM** laptops |

@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { IsString, IsUUID, Length } from 'class-validator';
+import { Public } from '../auth/public.decorator';
 import { ResearchService } from './research.service';
 
 class RecordDiscoveryDto {
@@ -15,6 +16,7 @@ class RecordDiscoveryDto {
 export class ResearchController {
   constructor(private readonly researchService: ResearchService) {}
 
+  @Public()
   @Get('catalog')
   listCatalog(@Query('regionId') regionId?: string) {
     return this.researchService.listCatalog(regionId);

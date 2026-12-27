@@ -20,6 +20,16 @@ void UFCBackendClientSubsystem::SetBackendBaseUrl(const FString& InBaseUrl)
 	BackendBaseUrl = Trimmed;
 }
 
+void UFCBackendClientSubsystem::SetServerApiKey(const FString& InServerApiKey)
+{
+	ServerApiKey = InServerApiKey.TrimStartAndEnd();
+}
+
+void UFCBackendClientSubsystem::SetSessionToken(const FString& InSessionToken)
+{
+	SessionToken = InSessionToken.TrimStartAndEnd();
+}
+
 void UFCBackendClientSubsystem::SendShardHeartbeat(
 	const FString& ShardId,
 	const FString& RegionId,
@@ -148,6 +158,14 @@ void UFCBackendClientSubsystem::SendJson(
 	Request->SetURL(Url);
 	Request->SetVerb(Verb);
 	Request->SetHeader(TEXT("Content-Type"), TEXT("application/json"));
+	if (!ServerApiKey.IsEmpty())
+	{
+		Request->SetHeader(TEXT("X-Server-Key"), ServerApiKey);
+	}
+	if (!SessionToken.IsEmpty())
+	{
+		Request->SetHeader(TEXT("Authorization"), FString::Printf(TEXT("Bearer %s"), *SessionToken));
+	}
 	Request->SetContentAsString(BodyString);
 
 	TWeakObjectPtr<UFCBackendClientSubsystem> WeakThis(this);

@@ -34,4 +34,19 @@ Base URL (local Docker): `http://localhost:3000/api`
 | `POST` | `/research/discover` | Unlock discovery once & award XP atomically (`409` on duplicate) |
 | `GET` | `/territories?regionId=ashlands` | List faction-controlled strategic zones |
 | `POST` | `/territories/claim` | Claim zone (requires faction `leader` or `officer`; `403` otherwise) |
-| `GET` | `/admin/overview` | Telemetry snapshot (counts, active shards, recent events & tx) |
+| `GET` | `/admin/overview` | Telemetry snapshot (counts, active shards, recent events & tx) — **server key only** |
+
+## Authentication & Security Controls (`Phase 10`)
+
+Global `SessionGuard` protects routes based on `AUTH_ENFORCEMENT` (always forced to `strict` when `NODE_ENV=production`):
+
+| Env Var | Default | Behavior |
+| :--- | :--- | :--- |
+| `AUTH_ENFORCEMENT` | `optional` (`strict` in prod) | `strict` requires valid credentials on all non-`@Public()` routes. In `optional` mode, supplied invalid credentials still return `401`. |
+| `BACKEND_SERVER_KEY` | _(unset)_ | Dedicated server / World Ops credential passed via `X-Server-Key` (compared with `crypto.timingSafeEqual`). Required for `/admin/overview`, `/shards/heartbeat`, and `/transfers/*` in `strict` mode. |
+| `CORS_ALLOWED_ORIGINS` | local dev allowlist | Comma-separated origin allowlist. Defaults to `localhost` / `127.0.0.1` / `file://` (`null`) in dev, and `false` (disabled) in `production`. |
+
+- **Public (`@Public()`):** `GET /health`, `POST /auth/dev-login` (disabled in production), `GET /auth/session`, `POST /auth/logout`, `GET /shards`, `GET /crafting/recipes`, `GET /research/catalog`, `GET /territories`, `GET /world-events`, `GET /factions`.
+- **Server-Key Only (`@RequireServerKey()`):** `GET /admin/overview`, `POST /shards/heartbeat`, `POST /transfers/prepare`, `POST /transfers/claim` (player Bearer tokens receive `403`).
+- **Protected (Bearer Session OR `X-Server-Key`):** All remaining character, inventory, crafting, trade, settlement, faction mutation, territory claim, research discovery, and world event mutation endpoints.
+- **Response headers:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`.

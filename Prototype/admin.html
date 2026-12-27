@@ -86,6 +86,7 @@
       <div class="controls">
         <span id="modeBadge" class="badge demo">DEMO MODE</span>
         <input id="apiUrl" type="text" value="http://localhost:3000/api" aria-label="Backend API Base URL" />
+        <input id="serverKey" type="password" placeholder="X-Server-Key (optional)" aria-label="Dedicated Server Key" style="width:170px;" />
         <button id="connectBtn" class="primary">Connect Live</button>
         <button id="demoBtn">Demo Mode</button>
         <button id="refreshBtn">Refresh</button>
@@ -238,13 +239,21 @@
         return $('apiUrl').value.trim().replace(/\/+$/, '');
       }
 
+      function apiHeaders(includeJson = false) {
+        const headers = {};
+        if (includeJson) headers['content-type'] = 'application/json';
+        const key = $('serverKey').value.trim();
+        if (key) headers['x-server-key'] = key;
+        return headers;
+      }
+
       async function refresh() {
         if (demoMode) {
           renderOverview(demoData);
           return;
         }
         try {
-          const res = await fetch(`${baseUrl()}/admin/overview`);
+          const res = await fetch(`${baseUrl()}/admin/overview`, { headers: apiHeaders(false) });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
           renderOverview(data);
@@ -274,7 +283,7 @@
         try {
           const res = await fetch(`${baseUrl()}/world-events`, {
             method: 'POST',
-            headers: { 'content-type': 'application/json' },
+            headers: apiHeaders(true),
             body: JSON.stringify({ regionId: 'ashlands', eventType: type, calamityPhase: phase, payload: { source: 'admin_dashboard' } }),
           });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -295,7 +304,10 @@
           return;
         }
         try {
-          const res = await fetch(`${baseUrl()}/world-events/${id}/end`, { method: 'POST' });
+          const res = await fetch(`${baseUrl()}/world-events/${id}/end`, {
+            method: 'POST',
+            headers: apiHeaders(false),
+          });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           setStatus(`Ended live event ${id}`);
           await refresh();

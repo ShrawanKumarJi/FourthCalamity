@@ -564,7 +564,10 @@
 
           const charRes = await fetch(`${API_BASE}/characters`, {
             method: 'POST',
-            headers: { 'content-type': 'application/json' },
+            headers: {
+              'content-type': 'application/json',
+              authorization: `Bearer ${login.sessionToken}`,
+            },
             body: JSON.stringify({ accountId: login.account.id, characterName: 'AshlandsRunner', regionId: 'ashlands' }),
           });
           if (!charRes.ok) throw new Error(`HTTP ${charRes.status}`);
@@ -584,12 +587,18 @@
         }
       }
 
+      function liveApiHeaders() {
+        const headers = { 'content-type': 'application/json' };
+        if (liveApi.sessionToken) headers.authorization = `Bearer ${liveApi.sessionToken}`;
+        return headers;
+      }
+
       async function pushVitalsToApi() {
         if (!liveApi.enabled || !liveApi.characterId) return;
         try {
           const res = await fetch(`${API_BASE}/characters/${liveApi.characterId}/state`, {
             method: 'PATCH',
-            headers: { 'content-type': 'application/json' },
+            headers: liveApiHeaders(),
             body: JSON.stringify({
               regionId: 'ashlands',
               positionX: Number(player.x.toFixed(2)),
@@ -613,7 +622,7 @@
         try {
           await fetch(`${API_BASE}/world-events`, {
             method: 'POST',
-            headers: { 'content-type': 'application/json' },
+            headers: liveApiHeaders(),
             body: JSON.stringify({ regionId: 'ashlands', eventType: 'radiation_storm', calamityPhase: 1, payload: { source: 'browser_prototype' } }),
           });
           logEvent('[API] Logged radiation_storm event', 'ok');

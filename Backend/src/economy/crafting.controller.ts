@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Post } from '@nestjs/common';
 import { IsInt, IsString, IsUUID, Length, Min } from 'class-validator';
+import { Public } from '../auth/public.decorator';
 import { CraftingService } from './crafting.service';
 
 class ExecuteCraftDto {
@@ -23,6 +24,7 @@ class ExecuteCraftDto {
 export class CraftingController {
   constructor(private readonly craftingService: CraftingService) {}
 
+  @Public()
   @Get('recipes')
   listRecipes() {
     return this.craftingService.listRecipes();

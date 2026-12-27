@@ -1,5 +1,6 @@
 import { Body, Controller, Post } from '@nestjs/common';
 import { IsNumber, IsString, IsUUID, Length } from 'class-validator';
+import { RequireServerKey } from '../auth/public.decorator';
 import { TransfersService } from './transfers.service';
 
 class PrepareTransferDto {
@@ -30,6 +31,7 @@ class ClaimTransferDto {
   transferToken: string;
 }
 
+@RequireServerKey()
 @Controller('transfers')
 export class TransfersController {
   constructor(private readonly transfersService: TransfersService) {}

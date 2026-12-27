@@ -225,3 +225,113 @@ describe('TransfersService', () => {
     await assert.rejects(() => service.claimTransfer(transferToken), NotFoundException);
   });
 });
+
+import { UnauthorizedException } from '@nestjs/common';
+import type { ExecutionContext } from '@nestjs/common';
+import type { Reflector } from '@nestjs/core';
+import {
+  extractBearerToken,
+  parseCorsOriginOption,
+  resolveAuthEnforcement,
+  timingSafeKeyEquals,
+} from '../src/auth/security-config';
+import { IS_PUBLIC_KEY, REQUIRE_SERVER_KEY } from '../src/auth/public.decorator';
+import { AuthenticatedRequest, SessionGuard } from '../src/auth/session.guard';
+
+function makeContext(headers: Record<string, string>): { ctx: ExecutionContext; req: AuthenticatedRequest } {
+  const req: AuthenticatedRequest = { headers };
+  const ctx = {
+    getHandler: () => () => undefined,
+    getClass: () => class Dummy {},
+    switchToHttp: () => ({ getRequest: () => req }),
+  } as unknown as ExecutionContext;
+  return { ctx, req };
+}
+
+function makeReflector(meta: Record<string, boolean>): Reflector {
+  return {
+    getAllAndOverride: (key: string) => meta[key] ?? false,
+  } as unknown as Reflector;
+}
+
+describe('security-config & SessionGuard', () => {
+  it('forces strict auth enforcement in production and supports timing-safe key check', () => {
+    assert.equal(resolveAuthEnforcement({ NODE_ENV: 'production', AUTH_ENFORCEMENT: 'optional' }), 'strict');
+    assert.equal(resolveAuthEnforcement({ NODE_ENV: 'development', AUTH_ENFORCEMENT: 'strict' }), 'strict');
+    assert.equal(resolveAuthEnforcement({ NODE_ENV: 'development' }), 'optional');
+    assert.equal(timingSafeKeyEquals('secret-123', 'secret-123'), true);
+    assert.equal(timingSafeKeyEquals('secret-123', 'secret-124'), false);
+    assert.equal(timingSafeKeyEquals('short', 'much-longer-key'), false);
+    assert.equal(extractBearerToken('Bearer abc123'), 'abc123');
+    assert.equal(extractBearerToken('Basic abc123'), undefined);
+    assert.deepEqual(parseCorsOriginOption({ CORS_ALLOWED_ORIGINS: 'https://a.example, https://b.example' }), [
+      'https://a.example',
+      'https://b.example',
+    ]);
+    assert.equal(parseCorsOriginOption({ NODE_ENV: 'production' }), false);
+  });
+
+  it('allows @Public() routes without credentials even in strict mode', async () => {
+    const prevAuth = process.env.AUTH_ENFORCEMENT;
+    process.env.AUTH_ENFORCEMENT = 'strict';
+    try {
+      const guard = new SessionGuard(makeReflector({ [IS_PUBLIC_KEY]: true }), {} as AuthService);
+      const { ctx } = makeContext({});
+      assert.equal(await guard.canActivate(ctx), true);
+    } finally {
+      process.env.AUTH_ENFORCEMENT = prevAuth;
+    }
+  });
+
+  it('rejects unauthenticated requests in strict mode and validates Bearer / X-Server-Key', async () => {
+    const prevAuth = process.env.AUTH_ENFORCEMENT;
+    const prevKey = process.env.BACKEND_SERVER_KEY;
+    process.env.AUTH_ENFORCEMENT = 'strict';
+    process.env.BACKEND_SERVER_KEY = 'srv-test-key-012345';
+
+    const auth = {
+      verifySession: async (token: string) => {
+        if (token === 'valid-tok') return { accountId: 'acc-1', providerId: 'p-1' };
+        throw new UnauthorizedException('Invalid token');
+      },
+    } as unknown as AuthService;
+
+    try {
+      // Missing credentials -> 401
+      const userGuard = new SessionGuard(makeReflector({}), auth);
+      await assert.rejects(() => userGuard.canActivate(makeContext({}).ctx), UnauthorizedException);
+
+      // Valid Bearer token -> allowed on normal protected route
+      const okBearer = makeContext({ authorization: 'Bearer valid-tok' });
+      assert.equal(await userGuard.canActivate(okBearer.ctx), true);
+      assert.equal(okBearer.req.fcAuthType, 'session');
+
+      // Invalid Bearer token -> 401
+      await assert.rejects(
+        () => userGuard.canActivate(makeContext({ authorization: 'Bearer bad' }).ctx),
+        UnauthorizedException,
+      );
+
+      // @RequireServerKey() rejects player Bearer token with 403
+      const serverGuard = new SessionGuard(makeReflector({ [REQUIRE_SERVER_KEY]: true }), auth);
+      await assert.rejects(
+        () => serverGuard.canActivate(makeContext({ authorization: 'Bearer valid-tok' }).ctx),
+        ForbiddenException,
+      );
+
+      // @RequireServerKey() rejects wrong X-Server-Key with 401
+      await assert.rejects(
+        () => serverGuard.canActivate(makeContext({ 'x-server-key': 'wrong-key' }).ctx),
+        UnauthorizedException,
+      );
+
+      // @RequireServerKey() accepts matching X-Server-Key
+      const okServer = makeContext({ 'x-server-key': 'srv-test-key-012345' });
+      assert.equal(await serverGuard.canActivate(okServer.ctx), true);
+      assert.equal(okServer.req.fcAuthType, 'server_key');
+    } finally {
+      process.env.AUTH_ENFORCEMENT = prevAuth;
+      process.env.BACKEND_SERVER_KEY = prevKey;
+    }
+  });
+});

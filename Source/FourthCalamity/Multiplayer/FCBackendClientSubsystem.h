@@ -25,6 +25,14 @@ public:
 	UFUNCTION(BlueprintPure, Category = "FourthCalamity|Backend")
 	FString GetBackendBaseUrl() const { return BackendBaseUrl; }
 
+	/** Configures the dedicated-server X-Server-Key header (never embed this in shipped game clients). */
+	UFUNCTION(BlueprintCallable, Category = "FourthCalamity|Backend")
+	void SetServerApiKey(const FString& InServerApiKey);
+
+	/** Configures the optional player Bearer session token for client-authenticated requests. */
+	UFUNCTION(BlueprintCallable, Category = "FourthCalamity|Backend")
+	void SetSessionToken(const FString& InSessionToken);
+
 	/** Registers/refreshes this dedicated server shard in Redis (POST /api/shards/heartbeat). */
 	UFUNCTION(BlueprintCallable, Category = "FourthCalamity|Backend")
 	void SendShardHeartbeat(
@@ -107,6 +115,9 @@ protected:
 	FString BackendBaseUrl = TEXT("http://127.0.0.1:3000/api");
 
 private:
+	FString ServerApiKey;
+	FString SessionToken;
+
 	void SendJson(
 		const FString& Verb,
 		const FString& RelativePath,
