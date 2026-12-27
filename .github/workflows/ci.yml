@@ -69,6 +69,29 @@ jobs:
               sys.exit(1)
           print("Static UE 5.5 C++ checks PASSED.")
           EOF
+      - name: Validate Godot 4 starter res:// links & GDScript syntax balance
+        run: |
+          python3 - <<'EOF'
+          import os, re, sys
+          base = "Clients/Godot4"
+          errors = []
+          for fn in ("project.godot", "scenes/main.tscn"):
+              text = open(os.path.join(base, fn), encoding="utf-8").read()
+              for p in re.findall(r'res://([^"]+)', text):
+                  if not os.path.exists(os.path.join(base, p)):
+                      errors.append(f"{fn}: missing res://{p}")
+          for fn in sorted(os.listdir(os.path.join(base, "scripts"))):
+              if not fn.endswith(".gd"): continue
+              txt = open(os.path.join(base, "scripts", fn), encoding="utf-8").read()
+              if txt.count("(") != txt.count(")") or txt.count("[") != txt.count("]") or txt.count("{") != txt.count("}"):
+                  errors.append(f"scripts/{fn}: unbalanced delimiters")
+              if txt.count('"') % 2 != 0:
+                  errors.append(f"scripts/{fn}: unbalanced quotes")
+          if errors:
+              for e in errors: print("ERROR:", e)
+              sys.exit(1)
+          print("Godot 4 static checks PASSED.")
+          EOF
 
   backend-ci:
     name: Backend Build, Unit & Integration Tests
