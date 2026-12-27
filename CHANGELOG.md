@@ -70,3 +70,7 @@ All notable changes merged into `main` on [ShrawanKumarJi/FourthCalamity](https:
   - Added **smart 3D floating label queue** (`queueLabel` / `flushLabels`): dark pill backdrops, distance fade, viewport clamping, top-left HUD / bottom-right radar safe-zone culling, and collision nudging
   - Added **top-center Story Objective Waypoint Compass** (`◀ / ▲ / ▶`) driven by camera basis vectors (`cam.fx`/`cam.fz`/`cam.rx`/`cam.rz`), tracking `Prologue → Ch 6` across all 3 regions and guiding through portals
   - Fixed **The Convergence** landmark (replacing the inherited `BROKEN METRO` arch with dedicated obsidian/violet monolith pillars + pulsing crossbeam) and upgraded the **`SILENT CORE NEXUS`** to a towering floating crystal obelisk with dual energy rings
+- **PR #19 (Phase 19 Godot 4 Vertical-Slice Parity — Power Grid, Factions & Story Tracker):**
+  - Added **Settlement Power Grid** (`+6 kW` baseline, `+10 kW` **Solar Panel `[V]`**, `-4 kW` **Shield**, `-3 kW` **Auto-Turret `[Y]`**, `-2 kW` **Hydroponics Pod `[H]`**) with brownout gating (`is_point_shielded` & automation pause when load exceeds production)
+  - Added **4 GDD Factions** (`[J]` cycle) with live perks (**Vanguard** `+5 Dmg`, **Genesis** `-30% RAD`, **Outlanders** `+1 Scrap`, **Ascended** `+25% XP`)
+  - Added **Main Story Progression** (`Prologue → Ch 4`, `+40 XP` per milestone) and **Survivor Rank** HUD readout persisted in local JSON **`save v2`** (backward-compatible with `v1`)

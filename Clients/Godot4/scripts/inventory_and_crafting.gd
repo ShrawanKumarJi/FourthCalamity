@@ -10,6 +10,9 @@ const RECIPES: Dictionary = {
 	"floor":   {"cost": {"scrap_metal": 1}, "output": "floor_module",    "qty": 1, "label": "Floor Module"},
 	"wall":    {"cost": {"scrap_metal": 2}, "output": "wall_module",     "qty": 1, "label": "Wall Module"},
 	"shield":  {"cost": {"scrap_metal": 4}, "output": "calamity_shield", "qty": 1, "label": "Calamity Shield"},
+	"solar":   {"cost": {"scrap_metal": 3}, "output": "solar_panel",     "qty": 1, "label": "Solar Panel (+10kW)"},
+	"turret":  {"cost": {"scrap_metal": 4}, "output": "auto_turret",     "qty": 1, "label": "Defense Turret (-3kW)"},
+	"hydro":   {"cost": {"scrap_metal": 3}, "output": "hydro_pod",       "qty": 1, "label": "Hydroponics Pod (-2kW)"},
 	"water":   {"cost": {"scrap_metal": 2}, "output": "purified_water",  "qty": 1, "label": "Purified Water"},
 	"antirad": {"cost": {"scrap_metal": 3}, "output": "anti_rad",        "qty": 1, "label": "Anti-Rad Dose"},
 }
@@ -22,6 +25,9 @@ var items: Dictionary = {
 	"floor_module": 1,
 	"wall_module": 1,
 	"calamity_shield": 0,
+	"solar_panel": 0,
+	"auto_turret": 0,
+	"hydro_pod": 0,
 }
 
 func get_count(item_id: String) -> int:
