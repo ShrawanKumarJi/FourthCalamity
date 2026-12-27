@@ -60,6 +60,7 @@
         <p class="text-xs text-[var(--muted-foreground)]">Mirrors UE 5.5 Tasks 002–006 &amp; Phase 2: trace · survival · crafting · 2m building · Calamity Shield · Radiation Storms · Infected AI · Save/Load</p>
       </div>
       <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <button id="sfxBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer">SFX: ON</button>
         <button id="syncApiBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium cursor-pointer">API: Offline</button>
         <button id="stormBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer">Storm: Calm</button>
         <button id="saveBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer">Save</button>
@@ -92,6 +93,7 @@
         <div class="h-1.5 rounded bg-white/15 overflow-hidden"><div id="barHyd" class="h-full bg-sky-400 transition-all" style="width:100%"></div></div>
         <div class="flex justify-between"><span>Radiation</span><span id="valRad" class="font-mono tabular-nums">0</span></div>
         <div class="h-1.5 rounded bg-white/15 overflow-hidden"><div id="barRad" class="h-full bg-fuchsia-500 transition-all" style="width:0%"></div></div>
+        <div class="flex justify-between text-[11px] border-b border-white/15" style="padding-top:4px; padding-bottom:2px;"><span>Grid Power</span><span id="powerBadge" class="font-mono text-emerald-400">+6 / 0 kW</span></div>
       </div>
 
       <!-- Status Badge -->
@@ -100,12 +102,15 @@
       </div>
 
       <!-- Build Toolbar Overlay -->
-      <div id="buildHud" class="hidden absolute top-12 right-3 p-2.5 rounded-md bg-black/70 backdrop-blur-sm border border-cyan-400/50 text-xs text-slate-100 space-y-1.5">
-        <div class="font-semibold text-cyan-200">BUILD MODE — 2m Grid</div>
-        <div class="flex gap-1.5">
+      <div id="buildHud" class="hidden absolute top-12 right-3 p-2.5 rounded-md bg-black/70 backdrop-blur-sm border border-cyan-400/50 text-xs text-slate-100 space-y-1.5" style="max-width:340px;">
+        <div class="font-semibold text-cyan-200 flex justify-between"><span>BUILD MODE — 2m Grid</span><span id="powerHudMini" class="font-mono text-[11px] text-emerald-400">OK</span></div>
+        <div class="flex flex-wrap gap-1.5">
           <button data-piece="floor" class="pieceBtn px-2 py-1 rounded border border-white/20 bg-white/10 cursor-pointer">[Z] Floor (<span id="kitFloorHud">1</span>)</button>
           <button data-piece="wall" class="pieceBtn px-2 py-1 rounded border border-white/20 bg-white/10 cursor-pointer">[X] Wall (<span id="kitWallHud">1</span>)</button>
           <button data-piece="shield" class="pieceBtn px-2 py-1 rounded border border-white/20 bg-white/10 cursor-pointer">[C] Shield (<span id="kitShieldHud">0</span>)</button>
+          <button data-piece="solar" class="pieceBtn px-2 py-1 rounded border border-white/20 bg-white/10 cursor-pointer">[V] Solar +10kW (<span id="kitSolarHud">0</span>)</button>
+          <button data-piece="turret" class="pieceBtn px-2 py-1 rounded border border-white/20 bg-white/10 cursor-pointer">[Y] Turret (<span id="kitTurretHud">0</span>)</button>
+          <button data-piece="hydro" class="pieceBtn px-2 py-1 rounded border border-white/20 bg-white/10 cursor-pointer">[H] Hydro (<span id="kitHydroHud">0</span>)</button>
         </div>
         <div class="flex items-center justify-between gap-2 text-[11px] text-slate-300">
           <span id="buildStatus">Press [F] or Click to place</span>
@@ -144,8 +149,8 @@
             <div id="invScrap" class="text-base font-mono font-semibold tabular-nums">0</div>
           </div>
           <div class="p-2 rounded bg-[var(--background)] border border-[var(--border)]">
-            <div class="text-[var(--muted-foreground)]">Build Kits (F/W/S)</div>
-            <div class="text-sm font-mono font-semibold tabular-nums"><span id="kitFloor">1</span> / <span id="kitWall">1</span> / <span id="kitShield">0</span></div>
+            <div class="text-[var(--muted-foreground)]">Kits (F/W/S · P/T/H)</div>
+            <div class="text-[11px] font-mono font-semibold tabular-nums"><span id="kitFloor">1</span>/<span id="kitWall">1</span>/<span id="kitShield">0</span> · <span id="kitSolar">0</span>/<span id="kitTurret">0</span>/<span id="kitHydro">0</span></div>
           </div>
           <button id="useFood" class="p-1.5 rounded bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] text-left cursor-pointer">
             <div class="text-[var(--muted-foreground)] flex justify-between"><span>Ration</span><kbd class="font-mono">[1]</kbd></div>
@@ -226,10 +231,61 @@
       const RECIPES = [
         { id: 'floor', label: 'Floor Module', costScrap: 1, grant: 'floor', qty: 1, note: '2×2m base plate' },
         { id: 'wall', label: 'Wall Module', costScrap: 2, grant: 'wall', qty: 1, note: '2m shelter wall' },
-        { id: 'shield', label: 'Calamity Shield', costScrap: 4, grant: 'shield', qty: 1, note: 'Blocks RAD (4.6m)' },
+        { id: 'shield', label: 'Calamity Shield', costScrap: 4, grant: 'shield', qty: 1, note: '-4kW · Blocks RAD' },
+        { id: 'solar', label: 'Solar Panel', costScrap: 3, grant: 'solar', qty: 1, note: '+10kW grid power' },
+        { id: 'turret', label: 'Defense Turret', costScrap: 4, grant: 'turret', qty: 1, note: '-3kW · Auto-fire 9.5m' },
+        { id: 'hydro', label: 'Hydroponics Pod', costScrap: 3, grant: 'hydro', qty: 1, note: '-2kW · +1 Ration/25s' },
         { id: 'water', label: 'Purified Water', costScrap: 2, grant: 'water', qty: 1, note: '+35 Hydration' },
         { id: 'antirad', label: 'Anti-Rad Dose', costScrap: 3, grant: 'antirad', qty: 1, note: '-40 Radiation' },
       ];
+
+      const BASE_POWER_KW = 6;
+      const POWER_OUTPUT = { solar: 10 };
+      const POWER_DRAW = { shield: 4, turret: 3, hydro: 2 };
+      const TURRET_RANGE = 9.5;
+      const TURRET_DAMAGE = 18;
+      const TURRET_COOLDOWN = 1.1;
+      const HYDRO_INTERVAL = 25.0;
+
+      // Zero-dependency procedural Web Audio SFX (lazy-unlocked on user gesture)
+      let sfxEnabled = true;
+      let audioCtx = null;
+      let geigerAccum = 0;
+      function getAudioCtx() {
+        if (!sfxEnabled) return null;
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        if (!audioCtx) audioCtx = new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+      function playTone(freq, endFreq, dur, type = 'sine', vol = 0.08, delay = 0) {
+        const ac = getAudioCtx();
+        if (!ac) return;
+        const t0 = ac.currentTime + delay;
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t0);
+        if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(30, endFreq), t0 + dur);
+        gain.gain.setValueAtTime(0.0001, t0);
+        gain.gain.linearRampToValueAtTime(vol, t0 + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(gain);
+        gain.connect(ac.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.02);
+      }
+      const sfx = {
+        shoot: () => playTone(680, 140, 0.12, 'sawtooth', 0.07),
+        hit: () => playTone(190, 90, 0.09, 'square', 0.06),
+        turret: () => playTone(920, 260, 0.1, 'triangle', 0.05),
+        build: () => playTone(180, 85, 0.11, 'square', 0.06),
+        craft: () => { playTone(440, 440, 0.08, 'triangle', 0.06, 0); playTone(660, 660, 0.12, 'triangle', 0.06, 0.07); },
+        discovery: () => { playTone(523, 523, 0.12, 'sine', 0.08, 0); playTone(659, 659, 0.12, 'sine', 0.08, 0.09); playTone(784, 784, 0.25, 'sine', 0.08, 0.18); },
+        alarm: () => { playTone(320, 240, 0.18, 'sawtooth', 0.05, 0); playTone(320, 240, 0.18, 'sawtooth', 0.05, 0.22); },
+        geiger: () => playTone(1800, 900, 0.018, 'square', 0.025),
+      };
 
       const DISCOVERIES = [
         {
@@ -290,6 +346,7 @@
       let player, inv, nodes, structures, enemies, currentTarget, lastInteractTime, lastShotTime, survivalAccum;
       let ammo = MAG_SIZE;
       let tracer = null;
+      let turretTracers = [];
       let buildMode = false;
       let selectedPiece = 'wall';
       let lastScrapRendered = -1;
@@ -353,7 +410,8 @@
         }
         // Atomic cost deduction + grant
         inv.scrap -= r.costScrap;
-        inv[r.grant] += r.qty;
+        inv[r.grant] = (inv[r.grant] ?? 0) + r.qty;
+        sfx.craft();
         logEvent(`[CRAFT] -${r.costScrap} scrap → +${r.qty} ${r.grant}`, 'ok');
         showToast(`Crafted: ${r.label}`);
         syncHud();
@@ -390,8 +448,9 @@
           hp: 100, stamina: 100, hunger: 100, hydration: 100, radiation: 0,
           dead: false,
         };
-        inv = { scrap: 4, food: 1, water: 1, antirad: 1, floor: 1, wall: 1, shield: 0 };
+        inv = { scrap: 4, food: 1, water: 1, antirad: 1, floor: 1, wall: 1, shield: 0, solar: 0, turret: 0, hydro: 0 };
         structures = [];
+        turretTracers = [];
         enemies = [
           { id: 'inf_1', name: 'Infected #1', homeX: -7.5, homeZ: -9.0, x: -7.5, z: -9.0, hp: 75, maxHp: 75, state: 'Patrol', lastAtk: -10, phase: 0 },
           { id: 'inf_2', name: 'Infected #2', homeX: 8.5, homeZ: -3.5, x: 8.5, z: -3.5, hp: 75, maxHp: 75, state: 'Patrol', lastAtk: -10, phase: 2.1 },
@@ -540,6 +599,7 @@
             discoveredIds.push(disc.id);
             xp += disc.xp;
             if (disc.grantShield) inv.shield += 1;
+            sfx.discovery();
             logEvent(`[RESEARCH] Unlocked ${disc.id} (+${disc.xp} XP${disc.grantShield ? ', +1 Shield' : ''})`, 'ok');
             openLoreEntry(disc);
             pushDiscoveryToApi(disc.id);
@@ -611,7 +671,10 @@
           gx: ghost.gx,
           gz: ghost.gz,
           axis: Math.abs(Math.sin(player.yaw)) > Math.abs(Math.cos(player.yaw)) ? 'z' : 'x',
+          lastFire: -10,
+          growTimer: 0,
         });
+        sfx.build();
         logEvent(`[BUILD] Placed ${ghost.type} at (${ghost.gx}, ${ghost.gz})`, 'build');
         showToast(`Built: ${ghost.type.toUpperCase()}`);
         syncHud();
@@ -626,6 +689,7 @@
         }
         lastShotTime = simTime;
         ammo -= 1;
+        sfx.shoot();
 
         const fx = Math.sin(player.yaw);
         const fz = Math.cos(player.yaw);
@@ -806,12 +870,13 @@
           }
           const data = JSON.parse(raw);
           player = data.player;
-          inv = data.inv;
+          inv = Object.assign({ scrap: 0, food: 0, water: 0, antirad: 0, floor: 0, wall: 0, shield: 0, solar: 0, turret: 0, hydro: 0 }, data.inv);
           ammo = data.ammo ?? MAG_SIZE;
           xp = data.xp ?? 0;
           discoveredIds = Array.isArray(data.discoveredIds) ? data.discoveredIds : [];
           stormActive = Boolean(data.stormActive);
-          structures = data.structures ?? [];
+          structures = (data.structures ?? []).map((s) => Object.assign({ lastFire: -10, growTimer: 0 }, s));
+          turretTracers = [];
           enemies = data.enemies ?? enemies;
           if (Array.isArray(data.nodes)) {
             for (const sn of data.nodes) {
@@ -831,7 +896,18 @@
         }
       }
 
+      function getPowerGrid() {
+        let produced = BASE_POWER_KW;
+        let consumed = 0;
+        for (const s of structures) {
+          if (POWER_OUTPUT[s.type]) produced += POWER_OUTPUT[s.type];
+          if (POWER_DRAW[s.type]) consumed += POWER_DRAW[s.type];
+        }
+        return { produced, consumed, balance: produced - consumed, powered: produced >= consumed };
+      }
+
       function isPlayerShielded() {
+        if (!getPowerGrid().powered) return false;
         return structures.some((s) => s.type === 'shield' && Math.hypot(player.x - s.gx, player.z - s.gz) <= SHIELD_RADIUS);
       }
 
@@ -853,11 +929,25 @@
         document.getElementById('kitFloor').textContent = inv.floor;
         document.getElementById('kitWall').textContent = inv.wall;
         document.getElementById('kitShield').textContent = inv.shield;
+        document.getElementById('kitSolar').textContent = inv.solar ?? 0;
+        document.getElementById('kitTurret').textContent = inv.turret ?? 0;
+        document.getElementById('kitHydro').textContent = inv.hydro ?? 0;
         document.getElementById('kitFloorHud').textContent = inv.floor;
         document.getElementById('kitWallHud').textContent = inv.wall;
         document.getElementById('kitShieldHud').textContent = inv.shield;
+        document.getElementById('kitSolarHud').textContent = inv.solar ?? 0;
+        document.getElementById('kitTurretHud').textContent = inv.turret ?? 0;
+        document.getElementById('kitHydroHud').textContent = inv.hydro ?? 0;
         document.getElementById('structCount').textContent = structures.length;
         document.getElementById('ammoVal').textContent = ammo;
+
+        const grid = getPowerGrid();
+        const pBadge = document.getElementById('powerBadge');
+        const pMini = document.getElementById('powerHudMini');
+        pBadge.textContent = `+${grid.produced} / -${grid.consumed} kW`;
+        pBadge.style.color = grid.powered ? '#34d399' : '#fb7185';
+        pMini.textContent = grid.powered ? `GRID +${grid.balance}kW` : `BROWNOUT ${grid.balance}kW`;
+        pMini.style.color = grid.powered ? '#34d399' : '#fb7185';
 
         const inRad = Math.hypot(player.x - ANOMALY.x, player.z - ANOMALY.z) <= ANOMALY.r;
         const shielded = isPlayerShielded();
@@ -1094,13 +1184,46 @@
                 const d = s.axis === 'x' ? 0.28 : 2.0;
                 drawBox(s.gx, 0, s.gz, w, 2.2, d, '#475569', false, cam, 1, 'rgba(148,163,184,0.6)');
               } else if (s.type === 'shield') {
-                drawBox(s.gx, 0, s.gz, 0.75, 1.9, 0.75, '#06b6d4', false, cam, 1, '#a5f3fc');
+                const on = getPowerGrid().powered;
+                drawBox(s.gx, 0, s.gz, 0.75, 1.9, 0.75, on ? '#06b6d4' : '#475569', false, cam, 1, on ? '#a5f3fc' : '#f43f5e');
                 const lbl = project(s.gx, 2.4, s.gz, cam);
                 if (lbl && lbl.depth < 20) {
-                  ctx.fillStyle = '#67e8f9';
+                  ctx.fillStyle = on ? '#67e8f9' : '#fda4af';
                   ctx.font = 'bold 12px sans-serif';
                   ctx.textAlign = 'center';
-                  ctx.fillText('CALAMITY SHIELD', lbl.sx, lbl.sy);
+                  ctx.fillText(on ? 'CALAMITY SHIELD' : 'SHIELD [NO POWER]', lbl.sx, lbl.sy);
+                }
+              } else if (s.type === 'solar') {
+                drawBox(s.gx, 0, s.gz, 0.25, 1.0, 0.25, '#475569', false, cam);
+                drawBox(s.gx, 1.0, s.gz, 1.5, 0.14, 1.1, '#0284c7', false, cam, 1, '#fde047');
+                const lbl = project(s.gx, 1.55, s.gz, cam);
+                if (lbl && lbl.depth < 20) {
+                  ctx.fillStyle = '#fde047';
+                  ctx.font = 'bold 11px sans-serif';
+                  ctx.textAlign = 'center';
+                  ctx.fillText('SOLAR +10kW', lbl.sx, lbl.sy);
+                }
+              } else if (s.type === 'turret') {
+                const on = getPowerGrid().powered;
+                drawBox(s.gx, 0, s.gz, 0.6, 1.15, 0.6, '#334155', false, cam);
+                drawBox(s.gx, 1.15, s.gz, 0.42, 0.42, 0.68, on ? '#22d3ee' : '#64748b', false, cam, 1, on ? '#cffafe' : '#f43f5e');
+                const lbl = project(s.gx, 2.0, s.gz, cam);
+                if (lbl && lbl.depth < 20) {
+                  ctx.fillStyle = on ? '#67e8f9' : '#fda4af';
+                  ctx.font = 'bold 11px sans-serif';
+                  ctx.textAlign = 'center';
+                  ctx.fillText(on ? 'AUTO-TURRET' : 'TURRET [OFF]', lbl.sx, lbl.sy);
+                }
+              } else if (s.type === 'hydro') {
+                const on = getPowerGrid().powered;
+                drawBox(s.gx, 0, s.gz, 1.25, 1.1, 0.95, on ? '#10b981' : '#475569', false, cam, 0.92, on ? '#a7f3d0' : '#f43f5e');
+                const lbl = project(s.gx, 1.55, s.gz, cam);
+                if (lbl && lbl.depth < 20) {
+                  ctx.fillStyle = on ? '#6ee7b7' : '#fda4af';
+                  ctx.font = 'bold 11px sans-serif';
+                  ctx.textAlign = 'center';
+                  const pct = Math.min(100, Math.round(((s.growTimer ?? 0) / HYDRO_INTERVAL) * 100));
+                  ctx.fillText(on ? `HYDRO ${pct}%` : 'HYDRO [OFF]', lbl.sx, lbl.sy);
                 }
               }
             },
@@ -1154,9 +1277,16 @@
               else if (g.type === 'wall') {
                 const axis = Math.abs(Math.sin(player.yaw)) > Math.abs(Math.cos(player.yaw)) ? 'z' : 'x';
                 drawBox(g.gx, 0, g.gz, axis === 'x' ? 2.0 : 0.28, 2.2, axis === 'x' ? 0.28 : 2.0, col, false, cam, 0.45, stroke);
-              } else {
+              } else if (g.type === 'shield') {
                 drawBox(g.gx, 0, g.gz, 0.75, 1.9, 0.75, col, false, cam, 0.5, stroke);
                 drawGroundCircle(g.gx, g.gz, SHIELD_RADIUS, g.valid ? 'rgba(34,211,238,0.08)' : 'rgba(239,68,68,0.08)', stroke, cam, true);
+              } else if (g.type === 'turret') {
+                drawBox(g.gx, 0, g.gz, 0.65, 1.45, 0.65, col, false, cam, 0.5, stroke);
+                drawGroundCircle(g.gx, g.gz, TURRET_RANGE, g.valid ? 'rgba(34,211,238,0.05)' : 'rgba(239,68,68,0.05)', stroke, cam, true);
+              } else if (g.type === 'solar') {
+                drawBox(g.gx, 0.6, g.gz, 1.5, 0.6, 1.1, col, false, cam, 0.5, stroke);
+              } else {
+                drawBox(g.gx, 0, g.gz, 1.25, 1.1, 0.95, col, false, cam, 0.5, stroke);
               }
             },
           });
@@ -1210,6 +1340,21 @@
             ctx.lineTo(t1.sx, t1.sy);
             ctx.strokeStyle = tracer.hit ? '#fb7185' : '#38bdf8';
             ctx.lineWidth = 3;
+            ctx.stroke();
+          }
+        }
+
+        // Auto-Turret laser beams
+        turretTracers = turretTracers.filter((tr) => simTime <= tr.until);
+        for (const tr of turretTracers) {
+          const a = project(tr.x0, tr.y0, tr.z0, cam);
+          const b = project(tr.x1, tr.y1, tr.z1, cam);
+          if (a && b) {
+            ctx.beginPath();
+            ctx.moveTo(a.sx, a.sy);
+            ctx.lineTo(b.sx, b.sy);
+            ctx.strokeStyle = '#22d3ee';
+            ctx.lineWidth = 2.5;
             ctx.stroke();
           }
         }
@@ -1282,16 +1427,28 @@
         ctx.stroke();
 
         // Placed structures & Calamity Shields
+        const gridPowered = getPowerGrid().powered;
         for (const s of structures) {
           const sx = cx + s.gx * scale;
           const sy = cy - s.gz * scale;
           if (s.type === 'shield') {
             ctx.beginPath();
             ctx.arc(sx, sy, SHIELD_RADIUS * scale, 0, Math.PI * 2);
-            ctx.fillStyle = 'rgba(34,211,238,0.14)';
+            ctx.fillStyle = gridPowered ? 'rgba(34,211,238,0.14)' : 'rgba(244,63,94,0.08)';
             ctx.fill();
-            ctx.strokeStyle = 'rgba(34,211,238,0.75)';
+            ctx.strokeStyle = gridPowered ? 'rgba(34,211,238,0.75)' : 'rgba(244,63,94,0.65)';
             ctx.stroke();
+          } else if (s.type === 'solar') {
+            ctx.fillStyle = '#fde047';
+            ctx.fillRect(sx - 2.5, sy - 2.5, 5, 5);
+          } else if (s.type === 'turret') {
+            ctx.fillStyle = gridPowered ? '#22d3ee' : '#64748b';
+            ctx.beginPath();
+            ctx.arc(sx, sy, 2.8, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (s.type === 'hydro') {
+            ctx.fillStyle = gridPowered ? '#10b981' : '#64748b';
+            ctx.fillRect(sx - 2.5, sy - 2.5, 5, 5);
           } else {
             ctx.fillStyle = '#94a3b8';
             ctx.fillRect(sx - 2, sy - 2, 4, 4);
@@ -1434,6 +1591,55 @@
             }
           }
 
+          // Geiger counter crackle when radiation is elevated
+          if (player.radiation >= 15) {
+            geigerAccum += dt;
+            const interval = Math.max(0.18, 0.9 - (player.radiation / 100) * 0.7);
+            if (geigerAccum >= interval) {
+              geigerAccum = 0;
+              sfx.geiger();
+            }
+          }
+
+          // Powered Settlement Automation (Defense Turrets & Hydroponics)
+          if (getPowerGrid().powered) {
+            for (const s of structures) {
+              if (s.type === 'hydro') {
+                s.growTimer = (s.growTimer ?? 0) + dt;
+                if (s.growTimer >= HYDRO_INTERVAL) {
+                  s.growTimer -= HYDRO_INTERVAL;
+                  inv.food += 1;
+                  sfx.craft();
+                  logEvent('[HYDRO] Grown +1 Ration Pack', 'ok');
+                  showToast('Hydroponics: +1 Ration!');
+                }
+              } else if (s.type === 'turret' && simTime - (s.lastFire ?? -10) >= TURRET_COOLDOWN) {
+                let nearest = null;
+                let nearestDist = TURRET_RANGE;
+                for (const en of enemies) {
+                  if (en.state === 'Dead') continue;
+                  const d = Math.hypot(en.x - s.gx, en.z - s.gz);
+                  if (d <= nearestDist) {
+                    nearestDist = d;
+                    nearest = en;
+                  }
+                }
+                if (nearest) {
+                  s.lastFire = simTime;
+                  nearest.hp = Math.max(0, nearest.hp - TURRET_DAMAGE);
+                  turretTracers.push({ x0: s.gx, y0: 1.35, z0: s.gz, x1: nearest.x, y1: 1.0, z1: nearest.z, until: simTime + 0.14 });
+                  sfx.turret();
+                  if (nearest.hp <= 0) {
+                    nearest.state = 'Dead';
+                    inv.scrap += 3;
+                    logEvent(`[TURRET] Eliminated ${nearest.name}! (+3 scrap)`, 'ok');
+                    showToast(`Turret killed ${nearest.name} (+3 Scrap)`);
+                  }
+                }
+              }
+            }
+          }
+
           // Infected AI (Patrol -> Chase -> Attack)
           for (const en of enemies) {
             if (en.state === 'Dead') continue;
@@ -1487,6 +1693,9 @@
         if (e.code === 'KeyZ' && buildMode) { selectedPiece = 'floor'; syncHud(); }
         if (e.code === 'KeyX' && buildMode) { selectedPiece = 'wall'; syncHud(); }
         if (e.code === 'KeyC' && buildMode) { selectedPiece = 'shield'; syncHud(); }
+        if (e.code === 'KeyV' && buildMode) { selectedPiece = 'solar'; syncHud(); }
+        if (e.code === 'KeyY' && buildMode) { selectedPiece = 'turret'; syncHud(); }
+        if (e.code === 'KeyH' && buildMode) { selectedPiece = 'hydro'; syncHud(); }
         if (e.code === 'KeyF' && !e.repeat && buildMode) placeBuildPiece();
         if (e.code === 'Digit1') consume('food');
         if (e.code === 'Digit2') consume('water');
@@ -1515,10 +1724,17 @@
         player.yaw -= dx * 0.008;
       });
 
+      document.getElementById('sfxBtn').addEventListener('click', () => {
+        sfxEnabled = !sfxEnabled;
+        const btn = document.getElementById('sfxBtn');
+        btn.textContent = `SFX: ${sfxEnabled ? 'ON' : 'OFF'}`;
+        btn.style.borderColor = sfxEnabled ? 'var(--border)' : 'rgba(244,63,94,0.6)';
+      });
       document.getElementById('syncApiBtn').addEventListener('click', toggleLiveApi);
       document.getElementById('stormBtn').addEventListener('click', () => {
         stormActive = !stormActive;
         stormTimer = 0;
+        if (stormActive) sfx.alarm();
         logEvent(stormActive ? '[CALAMITY] Radiation Storm triggered!' : '[CALAMITY] Storm cleared.', stormActive ? 'warn' : 'ok');
         showToast(stormActive ? 'RADIATION STORM active!' : 'Storm cleared.', !stormActive);
         pushStormEventToApi(stormActive);
