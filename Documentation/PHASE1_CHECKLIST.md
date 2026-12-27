@@ -15,10 +15,10 @@
 ### Week 3 — Crafting & Construction
 - [ ] **007. Implement crafting** *(C++ complete: `UFCCraftingRecipe`, `UFCCraftingComponent` with atomic ingredient deduction & rollback; UI & UE 5.5 compile pending Windows PC)*
 - [ ] **008. Implement building** *(C++ complete: `UFCStructureDefinition`, `AFCBaseStructure` w/ Calamity Shield support, `UFCBuildingComponent` 2m grid snap; UI & UE 5.5 compile pending Windows PC)*
-- [ ] **009. Implement saving** (prototype save/load and versioned data structure)
+- [ ] **009. Implement saving** *(C++ complete: versioned `UFCSaveGame` mirroring PostgreSQL schema; UE 5.5 compile pending Windows PC)*
 
 ### Week 4 — Combat & Multiplayer Foundation
-- [ ] **010. Implement enemy and combat** (`AFCEnemyCharacter`, AI perception/patrol/attack, `AFCWeaponBase`, damage)
+- [ ] **010. Implement enemy and combat** *(C++ complete: `AFCWeaponBase`, `AFCEnemyCharacter` ("Infected") Patrol/Chase/Attack/Dead + loot; UE 5.5 compile & assets pending Windows PC)*
 - [ ] **011. Configure dedicated server** (`FourthCalamityServer` build, client connect, replication tests)
 - [ ] **012. Package and QA** (Windows development build, 2-client smoke test, acceptance report)
 

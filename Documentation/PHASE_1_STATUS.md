@@ -10,8 +10,9 @@
 | **Task 002** | Player Interaction System | C++ implemented + audited (`51d052d` + LWC polish) | Static checks passed; UE 5.5 compile/PIE pending Windows PC. |
 | **Task 003** | Survival & Resource Gathering | C++ implemented (`UFCHealthComponent`, `UFCSurvivalComponent`, `AFCResourceNode`) | Static checks passed; UE 5.5 compile/PIE pending Windows PC. |
 | **Task 004** | Inventory & Item Definitions | C++ implemented (`FFCInventorySlot`, `UFCItemDefinition`, `UFCInventoryComponent`, hooked into `AFCResourceNode`) | Static checks passed; UE 5.5 compile/UI pending Windows PC. |
-| **Task 005** | Crafting & Modular Base Building | C++ implemented (`UFCCraftingRecipe`, `UFCCraftingComponent`, `UFCStructureDefinition`, `AFCBaseStructure`, `UFCBuildingComponent`) | Static checks passed; UE 5.5 compile/UI pending Windows PC. Also playable in **3D prototype**. |
-| **Task 006+** | Save/Load, Enemy AI, Combat, Dedicated Server, Packaging | Not started | Waiting for UE 5.5 verification or next task assignment. |
+| **Task 005** | Crafting & Modular Base Building | C++ implemented (`UFCCraftingRecipe`, `UFCCraftingComponent`, `UFCStructureDefinition`, `AFCBaseStructure`, `UFCBuildingComponent`) | Static checks passed; UE 5.5 compile/UI pending Windows PC. |
+| **Task 006** | Save/Load, Combat & `Infected` Enemy AI | C++ implemented (`UFCSaveGame`, `AFCWeaponBase`, `AFCEnemyCharacter`) | Static checks passed; UE 5.5 compile/PIE pending Windows PC. Also playable in **3D prototype**. |
+| **Task 007+** | Dedicated Server 2-Client Test & Packaging | Targets & `30 Hz` config ready | Requires Windows UE 5.5 source build & Editor packaging. |
 
 ## Important Blockers / Decisions Needed
 
