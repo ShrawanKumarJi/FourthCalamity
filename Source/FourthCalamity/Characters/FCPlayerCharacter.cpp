@@ -5,6 +5,7 @@
 #include "Interaction/FCInteractionComponent.h"
 #include "Survival/FCHealthComponent.h"
 #include "Survival/FCSurvivalComponent.h"
+#include "Inventory/FCInventoryComponent.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "EnhancedInputComponent.h"
@@ -35,6 +36,7 @@ AFCPlayerCharacter::AFCPlayerCharacter(const FObjectInitializer& ObjectInitializ
 	InteractionComponent = CreateDefaultSubobject<UFCInteractionComponent>(TEXT("InteractionComponent"));
 	HealthComponent = CreateDefaultSubobject<UFCHealthComponent>(TEXT("HealthComponent"));
 	SurvivalComponent = CreateDefaultSubobject<UFCSurvivalComponent>(TEXT("SurvivalComponent"));
+	InventoryComponent = CreateDefaultSubobject<UFCInventoryComponent>(TEXT("InventoryComponent"));
 }
 
 void AFCPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)

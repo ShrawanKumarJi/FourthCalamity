@@ -9,8 +9,8 @@
 
 ### Week 2 — Survival & Inventory
 - [ ] **004. Implement survival components** *(C++ complete: `UFCHealthComponent`, `UFCSurvivalComponent` wired on `AFCPlayerCharacter`; HUD & UE 5.5 compile pending Windows PC)*
-- [ ] **005. Implement resource gathering** *(C++ complete: `AFCResourceNode` via `IFCInteractableInterface` with replicated depletion/respawn; item grant hookup awaits Task 006 Inventory)*
-- [ ] **006. Implement inventory** (`UFCInventoryComponent`, `UFCItemDefinition`, slots, stacking, UI)
+- [ ] **005. Implement resource gathering** *(C++ complete: `AFCResourceNode` hooked atomically to `UFCInventoryComponent::AddItem`)*
+- [ ] **006. Implement inventory** *(C++ complete: `FFCInventorySlot`, `UFCItemDefinition`, `UFCInventoryComponent` with `COND_OwnerOnly` replication and `Server_UseSlot`; UI & UE 5.5 compile pending Windows PC)*
 
 ### Week 3 — Crafting & Construction
 - [ ] **007. Implement crafting** (data-driven recipes, atomic material deduction, output queue)

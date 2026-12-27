@@ -1,6 +1,7 @@
 // Copyright Fourth Calamity. All Rights Reserved.
 
 #include "Gathering/FCResourceNode.h"
+#include "Inventory/FCInventoryComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "Net/UnrealNetwork.h"
@@ -57,6 +58,16 @@ bool AFCResourceNode::Interact_Implementation(AActor* Interactor)
 	if (!HasAuthority() || !CanInteract_Implementation(Interactor))
 	{
 		return false;
+	}
+
+	if (UFCInventoryComponent* Inventory = Interactor->FindComponentByClass<UFCInventoryComponent>())
+	{
+		if (!Inventory->AddItem(ResourceId, YieldPerHarvest))
+		{
+			UE_LOG(LogFourthCalamity, Verbose, TEXT("Harvest rejected: '%s' inventory has no room for %d x %s."),
+				*Interactor->GetName(), YieldPerHarvest, *ResourceId.ToString());
+			return false;
+		}
 	}
 
 	RemainingHarvests = FMath::Max(0, RemainingHarvests - 1);
