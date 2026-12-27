@@ -39,3 +39,7 @@ All notable changes merged into `main` on [ShrawanKumarJi/FourthCalamity](https:
   - Zero-dependency `createRateLimiterMiddleware()` (`429`, `X-RateLimit-*`, `Retry-After`) and `createRequestLoggerMiddleware()` (structured JSON logs + sanitized `X-Request-Id`)
   - Godot 4 `DiscoveryNode` (`log_shelter_zero`, `+50 XP`) wired to `BackendClient.record_discovery()`, plus `K`/`L` local JSON save/load (`user://fourth_calamity_save.json`) restoring vitals, XP, ammo, inventory, discoveries, and placed structures
   - Extended CI Godot 4 checks (`ExtResource`, `SubResource`, `load_steps`) and unit tests (`13/13`)
+- **PR #12 (Phase 12 Production JWT/EOS Auth Exchange Adapter):**
+  - Zero-dependency `JwtVerifier` (`Backend/src/auth/jwt-verifier.ts`) supporting `RS256` (cached JWKS URL or inline PEM) and `HS256` via Node `crypto`, rejecting `alg: none` and algorithm confusion, enforcing `sub`/`exp`/`nbf`/`iss`/`aud`, and failing closed (`503`) when unconfigured
+  - `POST /api/auth/exchange` (`@Public()`) exchanges verified external ID tokens for Redis-backed `sessionToken`s (works in `NODE_ENV=production` where `dev-login` is disabled)
+  - Expanded unit tests (`17/17`) and live strict-auth CI verification of `/api/auth/exchange`

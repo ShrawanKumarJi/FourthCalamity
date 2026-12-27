@@ -10,6 +10,12 @@ class DevLoginDto {
   providerId: string;
 }
 
+class ExchangeTokenDto {
+  @IsString()
+  @Length(16, 8192)
+  idToken: string;
+}
+
 @Public()
 @Controller('auth')
 export class AuthController {
@@ -18,6 +24,11 @@ export class AuthController {
   @Post('dev-login')
   devLogin(@Body() dto: DevLoginDto) {
     return this.authService.devLogin(dto.providerId);
+  }
+
+  @Post('exchange')
+  exchange(@Body() dto: ExchangeTokenDto) {
+    return this.authService.exchangeIdToken(dto.idToken);
   }
 
   @Get('session')

@@ -6,6 +6,7 @@ Base URL (local Docker): `http://localhost:3000/api`
 | :--- | :--- | :--- |
 | `GET` | `/health` | Liveness + PostgreSQL & Redis status |
 | `POST` | `/auth/dev-login` | Dev/prototype login (disabled when `NODE_ENV=production`) |
+| `POST` | `/auth/exchange` | Production JWT/EOS ID-token exchange (`RS256` JWKS/PEM or `HS256` → Redis session) |
 | `GET` | `/auth/session` | Verify Bearer session token against Redis (`401` if invalid/expired) |
 | `POST` | `/auth/logout` | Revoke Bearer session token in Redis |
 | `POST` | `/characters` | Create persistent character |
@@ -47,8 +48,13 @@ Global `SessionGuard` protects routes based on `AUTH_ENFORCEMENT` (always forced
 | `CORS_ALLOWED_ORIGINS` | local dev allowlist | Comma-separated origin allowlist. Defaults to `localhost` / `127.0.0.1` / `file://` (`null`) in dev, and `false` (disabled) in `production`. |
 | `RATE_LIMIT_WINDOW_MS` | `60000` | Fixed-window rate limit duration in milliseconds (skips `/api/health`). |
 | `RATE_LIMIT_MAX_REQUESTS` | `120` | Max requests per IP per window (`429 Too Many Requests` + `Retry-After` when exceeded). |
+| `AUTH_PROVIDER_PREFIX` | `eos` | Account `provider_id` prefix used by `POST /auth/exchange` (`<prefix>:<sub>`). |
+| `AUTH_JWKS_URL` | _(unset)_ | Identity provider JWKS URL for `RS256` verification (cached 10 min; e.g., Epic Online Services). |
+| `AUTH_JWT_PUBLIC_KEY` | _(unset)_ | Inline RSA PEM public key for `RS256` verification (alternative to JWKS). |
+| `AUTH_JWT_HS256_SECRET` | _(unset)_ | Shared secret for `HS256` JWT verification (staging/CI). |
+| `AUTH_JWT_ISSUER` / `AUTH_JWT_AUDIENCE` | _(unset)_ | Optional expected `iss` / `aud` claim constraints. |
 
-- **Public (`@Public()`):** `GET /health`, `POST /auth/dev-login` (disabled in production), `GET /auth/session`, `POST /auth/logout`, `GET /shards`, `GET /crafting/recipes`, `GET /research/catalog`, `GET /territories`, `GET /world-events`, `GET /factions`.
+- **Public (`@Public()`):** `GET /health`, `POST /auth/dev-login` (disabled in production), `POST /auth/exchange`, `GET /auth/session`, `POST /auth/logout`, `GET /shards`, `GET /crafting/recipes`, `GET /research/catalog`, `GET /territories`, `GET /world-events`, `GET /factions`.
 - **Server-Key Only (`@RequireServerKey()`):** `GET /admin/overview`, `POST /shards/heartbeat`, `POST /transfers/prepare`, `POST /transfers/claim` (player Bearer tokens receive `403`).
 - **Protected (Bearer Session OR `X-Server-Key`):** All remaining character, inventory, crafting, trade, settlement, faction mutation, territory claim, research discovery, and world event mutation endpoints.
 - **Response headers:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `X-Request-Id`, `X-RateLimit-Limit`, `X-RateLimit-Remaining` (plus `Retry-After` on `429`).

@@ -482,5 +482,28 @@ describe('Backend Strict Auth Mode (AUTH_ENFORCEMENT=strict)', { skip: !testStri
       headers: { 'x-server-key': strictServerKey },
     });
     assert.equal(okAdmin.status, 200);
+
+    // Phase 12: Production JWT exchange works when AUTH_JWT_HS256_SECRET is configured
+    const jwtSecret = process.env.AUTH_JWT_HS256_SECRET;
+    if (jwtSecret) {
+      const { createHmac } = await import('crypto');
+      const hdr = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
+      const pld = Buffer.from(
+        JSON.stringify({ sub: `jwt-it-${Date.now()}`, exp: Math.floor(Date.now() / 1000) + 300 }),
+      ).toString('base64url');
+      const sig = createHmac('sha256', jwtSecret).update(`${hdr}.${pld}`).digest('base64url');
+      const exRes = await fetch(`${baseUrl}/auth/exchange`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ idToken: `${hdr}.${pld}.${sig}` }),
+      });
+      assert.equal(exRes.status, 201);
+      const ex = (await exRes.json()) as { account: { provider_id: string }; sessionToken: string };
+      assert.ok(ex.account.provider_id.startsWith('eos:jwt-it-'));
+      assert.equal(
+        (await fetch(`${baseUrl}/auth/session`, { headers: { authorization: `Bearer ${ex.sessionToken}` } })).status,
+        200,
+      );
+    }
   });
 });
