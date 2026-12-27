@@ -1,7 +1,8 @@
-import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, Inject, Injectable, Optional, UnauthorizedException } from '@nestjs/common';
 import { randomUUID, randomBytes } from 'crypto';
 import { DatabaseService } from '../persistence/database.service';
 import { RedisService } from '../persistence/redis.service';
+import { JwtVerifier, loadJwtConfigFromEnv } from './jwt-verifier';
 
 export interface AccountRow {
   id: string;
@@ -17,17 +18,32 @@ export interface SessionPayload {
 @Injectable()
 export class AuthService {
   private readonly sessionTtl = Number(process.env.SESSION_TTL_SECONDS ?? 86400);
+  private readonly jwtVerifier: JwtVerifier;
 
   constructor(
     private readonly db: DatabaseService,
     private readonly redis: RedisService,
-  ) {}
+    @Optional() @Inject(JwtVerifier) jwtVerifier?: JwtVerifier,
+  ) {
+    this.jwtVerifier = jwtVerifier ?? new JwtVerifier(loadJwtConfigFromEnv());
+  }
 
   async devLogin(providerId: string): Promise<{ account: AccountRow; sessionToken: string }> {
     if (process.env.NODE_ENV === 'production') {
       throw new ForbiddenException('dev-login is disabled in production.');
     }
+    return this.mintSessionForProvider(providerId);
+  }
 
+  async exchangeIdToken(idToken: string): Promise<{ account: AccountRow; sessionToken: string }> {
+    const claims = await this.jwtVerifier.verify(idToken);
+    const providerId = `${this.jwtVerifier.providerPrefix}:${claims.sub!.trim()}`;
+    return this.mintSessionForProvider(providerId);
+  }
+
+  private async mintSessionForProvider(
+    providerId: string,
+  ): Promise<{ account: AccountRow; sessionToken: string }> {
     const accountId = randomUUID();
     const result = await this.db.query<AccountRow>(
       `INSERT INTO accounts (id, provider_id)

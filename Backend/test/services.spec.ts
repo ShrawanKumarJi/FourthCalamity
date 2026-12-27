@@ -361,3 +361,123 @@ describe('RateLimiter & RequestLogger', () => {
     assert.match(generated, /^[0-9a-f-]{36}$/);
   });
 });
+
+import { createHmac, createSign, generateKeyPairSync } from 'crypto';
+import { ServiceUnavailableException } from '@nestjs/common';
+import { JwtVerifier } from '../src/auth/jwt-verifier';
+
+function b64urlJson(obj: unknown): string {
+  return Buffer.from(JSON.stringify(obj), 'utf8').toString('base64url');
+}
+
+function signHs256(header: unknown, payload: unknown, secret: string): string {
+  const input = `${b64urlJson(header)}.${b64urlJson(payload)}`;
+  const sig = createHmac('sha256', secret).update(input).digest('base64url');
+  return `${input}.${sig}`;
+}
+
+function signRs256(header: unknown, payload: unknown, privateKeyPem: string): string {
+  const input = `${b64urlJson(header)}.${b64urlJson(payload)}`;
+  const signer = createSign('RSA-SHA256');
+  signer.update(input);
+  signer.end();
+  return `${input}.${signer.sign(privateKeyPem, 'base64url')}`;
+}
+
+describe('JwtVerifier & AuthService.exchangeIdToken', () => {
+  const now = 1_800_000_000;
+
+  it('verifies valid HS256 JWT and enforces exp/iss/aud/alg rules', async () => {
+    const secret = 'unit-test-hmac-secret-very-strong';
+    const verifier = new JwtVerifier({
+      hs256Secret: secret,
+      issuer: 'https://auth.fourthcalamity.example',
+      audience: 'fc-game-api',
+      providerPrefix: 'eos',
+    });
+
+    const valid = signHs256(
+      { alg: 'HS256', typ: 'JWT' },
+      { sub: 'player-42', iss: 'https://auth.fourthcalamity.example', aud: 'fc-game-api', exp: now + 300 },
+      secret,
+    );
+    const claims = await verifier.verify(valid, now);
+    assert.equal(claims.sub, 'player-42');
+
+    // Tampered signature
+    await assert.rejects(() => verifier.verify(`${valid.slice(0, -2)}xx`, now), UnauthorizedException);
+
+    // alg: none rejected
+    const noneTok = `${b64urlJson({ alg: 'none' })}.${b64urlJson({ sub: 'p', exp: now + 300 })}.sig`;
+    await assert.rejects(() => verifier.verify(noneTok, now), UnauthorizedException);
+
+    // Expired token rejected
+    const expired = signHs256(
+      { alg: 'HS256' },
+      { sub: 'p', iss: 'https://auth.fourthcalamity.example', aud: 'fc-game-api', exp: now - 120 },
+      secret,
+    );
+    await assert.rejects(() => verifier.verify(expired, now), UnauthorizedException);
+
+    // Missing exp rejected
+    const noExp = signHs256(
+      { alg: 'HS256' },
+      { sub: 'p', iss: 'https://auth.fourthcalamity.example', aud: 'fc-game-api' },
+      secret,
+    );
+    await assert.rejects(() => verifier.verify(noExp, now), UnauthorizedException);
+
+    // Wrong issuer & audience rejected
+    const badIss = signHs256({ alg: 'HS256' }, { sub: 'p', iss: 'https://evil', aud: 'fc-game-api', exp: now + 300 }, secret);
+    await assert.rejects(() => verifier.verify(badIss, now), UnauthorizedException);
+
+    const badAud = signHs256({ alg: 'HS256' }, { sub: 'p', iss: 'https://auth.fourthcalamity.example', aud: 'other', exp: now + 300 }, secret);
+    await assert.rejects(() => verifier.verify(badAud, now), UnauthorizedException);
+  });
+
+  it('verifies RS256 JWT with RSA public key and rejects HS256 algorithm confusion', async () => {
+    const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
+    const publicPem = publicKey.export({ type: 'spki', format: 'pem' }).toString();
+    const privatePem = privateKey.export({ type: 'pkcs8', format: 'pem' }).toString();
+
+    const verifier = new JwtVerifier({ publicKeyPem: publicPem, providerPrefix: 'eos' });
+    const tok = signRs256({ alg: 'RS256', typ: 'JWT' }, { sub: 'eos-user-99', exp: now + 300 }, privatePem);
+    const claims = await verifier.verify(tok, now);
+    assert.equal(claims.sub, 'eos-user-99');
+
+    // Attempted HS256 confusion using public PEM as HMAC secret must fail
+    const confused = signHs256({ alg: 'HS256' }, { sub: 'attacker', exp: now + 300 }, publicPem);
+    await assert.rejects(() => verifier.verify(confused, now), UnauthorizedException);
+  });
+
+  it('fails closed with 503 when no JWT verification source is configured', async () => {
+    const unconfigured = new JwtVerifier({});
+    await assert.rejects(() => unconfigured.verify('a.b.c', now), ServiceUnavailableException);
+  });
+
+  it('exchanges a verified JWT for a Redis session even when NODE_ENV=production', async () => {
+    const prevEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    const secret = 'prod-exchange-test-secret';
+    const verifier = new JwtVerifier({ hs256Secret: secret, providerPrefix: 'eos' });
+    let savedProvider = '';
+    const db = {
+      query: async (_sql: string, params: unknown[]) => {
+        savedProvider = String(params[1]);
+        return { rows: [{ id: 'acc-jwt-1', provider_id: savedProvider, created_at: '2026-01-01T00:00:00Z' }] };
+      },
+    } as unknown as DatabaseService;
+    const redis = { setJson: async () => undefined } as unknown as RedisService;
+
+    try {
+      const auth = new AuthService(db, redis, verifier);
+      const idToken = signHs256({ alg: 'HS256' }, { sub: 'abc-777', exp: Math.floor(Date.now() / 1000) + 300 }, secret);
+      const out = await auth.exchangeIdToken(idToken);
+      assert.equal(savedProvider, 'eos:abc-777');
+      assert.equal(out.account.id, 'acc-jwt-1');
+      assert.equal(out.sessionToken.length, 48);
+    } finally {
+      process.env.NODE_ENV = prevEnv;
+    }
+  });
+});

@@ -5,6 +5,7 @@ import { RedisService } from './persistence/redis.service';
 import { HealthController } from './health/health.controller';
 import { AuthController } from './auth/auth.controller';
 import { AuthService } from './auth/auth.service';
+import { JwtVerifier, loadJwtConfigFromEnv } from './auth/jwt-verifier';
 import { SessionGuard } from './auth/session.guard';
 import { CharactersController } from './characters/characters.controller';
 import { CharactersService } from './characters/characters.service';
@@ -51,6 +52,7 @@ import { TerritoriesService } from './factions/territories.service';
     { provide: APP_GUARD, useClass: SessionGuard },
     DatabaseService,
     RedisService,
+    { provide: JwtVerifier, useFactory: () => new JwtVerifier(loadJwtConfigFromEnv()) },
     AuthService,
     CharactersService,
     InventoryService,
