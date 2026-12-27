@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { DatabaseService } from '../persistence/database.service';
 
@@ -28,6 +28,20 @@ export class WorldEventsService {
        RETURNING id, region_id, event_type, calamity_phase, payload, started_at, ended_at`,
       [randomUUID(), regionId, eventType, calamityPhase, JSON.stringify(payload)],
     );
+    return res.rows[0];
+  }
+
+  async endEvent(eventId: string): Promise<WorldEventRow> {
+    const res = await this.db.query<WorldEventRow>(
+      `UPDATE world_events
+       SET ended_at = NOW()
+       WHERE id = $1
+       RETURNING id, region_id, event_type, calamity_phase, payload, started_at, ended_at`,
+      [eventId],
+    );
+    if (res.rowCount === 0) {
+      throw new NotFoundException(`World event '${eventId}' not found.`);
+    }
     return res.rows[0];
   }
 

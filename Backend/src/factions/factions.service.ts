@@ -62,6 +62,17 @@ export class FactionsService {
     return res.rows[0];
   }
 
+  async listFactions() {
+    const res = await this.db.query(
+      `SELECT f.id, f.faction_name, f.created_at, COUNT(fm.character_id)::int AS member_count
+       FROM factions f
+       LEFT JOIN faction_members fm ON fm.faction_id = f.id
+       GROUP BY f.id
+       ORDER BY f.created_at DESC`,
+    );
+    return res.rows;
+  }
+
   async listMembers(factionId: string): Promise<FactionMemberRow[]> {
     const res = await this.db.query<FactionMemberRow>(
       `SELECT faction_id, character_id, role

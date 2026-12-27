@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Query } from '@nestjs/common';
 import { IsInt, IsObject, IsOptional, IsString, Length, Min } from 'class-validator';
 import { WorldEventsService } from './events.service';
 
@@ -32,6 +32,11 @@ export class WorldEventsController {
       dto.calamityPhase,
       dto.payload,
     );
+  }
+
+  @Post(':id/end')
+  end(@Param('id', ParseUUIDPipe) eventId: string) {
+    return this.worldEventsService.endEvent(eventId);
   }
 
   @Get()

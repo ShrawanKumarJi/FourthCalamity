@@ -24,6 +24,11 @@ class AddFactionMemberDto {
 export class FactionsController {
   constructor(private readonly factionsService: FactionsService) {}
 
+  @Get()
+  listFactions() {
+    return this.factionsService.listFactions();
+  }
+
   @Post()
   create(@Body() dto: CreateFactionDto) {
     return this.factionsService.createFaction(dto.factionName, dto.founderCharacterId);

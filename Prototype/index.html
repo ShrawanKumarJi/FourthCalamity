@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fourth Calamity — Ashlands 3D Prototype</title>
+  <style>
+    :root {
+      --background: #0b0f16;
+      --foreground: #e5e7eb;
+      --muted-foreground: #94a3b8;
+      --card: #111827;
+      --border: #263244;
+      --primary: #22d3ee;
+    }
+    * { box-sizing: border-box; }
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--background); color: var(--foreground); margin: 0; padding: 16px; }
+    .max-w-5xl { max-width: 1024px; } .mx-auto { margin-left: auto; margin-right: auto; }
+    .space-y-3 > * + * { margin-top: 12px; } .space-y-2 > * + * { margin-top: 8px; } .space-y-1\.5 > * + * { margin-top: 6px; } .space-y-1 > * + * { margin-top: 4px; }
+    .flex { display: flex; } .flex-col { flex-direction: column; } .flex-wrap { flex-wrap: wrap; }
+    .items-center { align-items: center; } .justify-between { justify-content: space-between; } .justify-center { justify-content: center; }
+    .gap-1\.5 { gap: 6px; } .gap-2 { gap: 8px; } .gap-3 { gap: 12px; }
+    .grid { display: grid; } .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); } .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .col-span-2 { grid-column: span 2; }
+    @media (min-width: 1024px) { .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    .relative { position: relative; } .absolute { position: absolute; } .inset-0 { inset: 0; }
+    .top-3 { top: 12px; } .top-12 { top: 48px; } .left-3 { left: 12px; } .right-3 { right: 12px; } .bottom-4 { bottom: 16px; } .bottom-16 { bottom: 64px; }
+    .left-1\/2 { left: 50%; } .top-1\/2 { top: 50%; } .-translate-x-1\/2 { transform: translateX(-50%); } .-translate-y-1\/2 { transform: translateY(-50%); }
+    .w-full { width: 100%; } .w-48 { width: 192px; } .w-2\.5 { width: 10px; } .h-2\.5 { height: 10px; } .h-1\.5 { height: 6px; } .h-full { height: 100%; } .h-auto { height: auto; } .max-h-40 { max-height: 160px; }
+    .block { display: block; } .hidden { display: none !important; } .overflow-hidden { overflow: hidden; } .overflow-y-auto { overflow-y: auto; }
+    .pointer-events-none { pointer-events: none; } .select-none { user-select: none; } .cursor-pointer { cursor: pointer; } .cursor-grab { cursor: grab; }
+    .p-1\.5 { padding: 6px; } .p-2 { padding: 8px; } .p-2\.5 { padding: 10px; } .p-3 { padding: 12px; } .p-4 { padding: 16px; }
+    .px-1 { padding-left: 4px; padding-right: 4px; } .px-2 { padding-left: 8px; padding-right: 8px; } .px-2\.5 { padding-left: 10px; padding-right: 10px; } .px-3 { padding-left: 12px; padding-right: 12px; } .px-3\.5 { padding-left: 14px; padding-right: 14px; } .px-4 { padding-left: 16px; padding-right: 16px; }
+    .py-0\.5 { padding-top: 2px; padding-bottom: 2px; } .py-1 { padding-top: 4px; padding-bottom: 4px; } .py-1\.5 { padding-top: 6px; padding-bottom: 6px; } .py-2 { padding-top: 8px; padding-bottom: 8px; } .pb-2 { padding-bottom: 8px; } .mb-1\.5 { margin-bottom: 6px; }
+    .rounded { border-radius: 4px; } .rounded-md { border-radius: 6px; } .rounded-lg { border-radius: 8px; } .rounded-full { border-radius: 9999px; }
+    .border { border: 1px solid var(--border); } .border-b { border-bottom: 1px solid var(--border); }
+    .text-left { text-align: left; } .text-xs { font-size: 12px; } .text-sm { font-size: 14px; } .text-base { font-size: 16px; } .text-lg { font-size: 18px; } .text-xl { font-size: 20px; } .text-\[11px\] { font-size: 11px; }
+    .font-normal { font-weight: 400; } .font-medium { font-weight: 500; } .font-semibold { font-weight: 600; } .font-bold { font-weight: 700; } .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .tabular-nums { font-variant-numeric: tabular-nums; } .whitespace-nowrap { white-space: nowrap; }
+    .bg-\[var\(--background\)\] { background: var(--background); } .bg-\[var\(--card\)\] { background: var(--card); }
+    .bg-\[\#0b1016\] { background: #0b1016; } .bg-black\/55 { background: rgba(0,0,0,0.58); } .bg-black\/70 { background: rgba(0,0,0,0.72); } .bg-black\/75 { background: rgba(0,0,0,0.78); }
+    .bg-white\/10 { background: rgba(255,255,255,0.10); } .bg-white\/15 { background: rgba(255,255,255,0.15); }
+    .bg-rose-500 { background: #f43f5e; } .bg-emerald-400 { background: #34d399; } .bg-amber-400 { background: #fbbf24; } .bg-sky-400 { background: #38bdf8; } .bg-fuchsia-500 { background: #d946ef; } .bg-cyan-400 { background: #22d3ee; }
+    .text-\[var\(--foreground\)\] { color: var(--foreground); } .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+    .text-slate-100 { color: #f1f5f9; } .text-slate-300 { color: #cbd5e1; } .text-slate-950 { color: #020617; } .text-white { color: #fff; }
+    .text-amber-100 { color: #fef3c7; } .text-cyan-200 { color: #a5f3fc; } .text-emerald-200 { color: #a7f3d0; } .text-emerald-400 { color: #34d399; } .text-rose-400 { color: #fb7185; }
+    .border-white\/15 { border-color: rgba(255,255,255,0.15); } .border-white\/20 { border-color: rgba(255,255,255,0.20); } .border-white\/60 { border-color: rgba(255,255,255,0.60); }
+    .border-amber-400\/70 { border-color: rgba(251,191,36,0.7); } .border-cyan-400\/50 { border-color: rgba(34,211,238,0.5); } .border-emerald-400\/50 { border-color: rgba(52,211,153,0.5); }
+    .opacity-0 { opacity: 0; } .opacity-50 { opacity: 0.5; } .transition-all { transition: all 150ms; } .transition-opacity { transition: opacity 200ms; }
+    .accent-\[var\(--primary\)\] { accent-color: var(--primary); }
+    button { color: inherit; font: inherit; background: transparent; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-4">
+  <div class="max-w-5xl mx-auto space-y-3">
+    <!-- Header -->
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--border)]">
+      <div>
+        <h1 class="text-lg font-semibold tracking-tight">Fourth Calamity — The Ashlands <span class="text-xs font-normal text-[var(--muted-foreground)]">(3D Survival · Crafting · Building · Combat)</span></h1>
+        <p class="text-xs text-[var(--muted-foreground)]">Mirrors UE 5.5 Tasks 002–006 &amp; Phase 2: trace · survival · crafting · 2m building · Calamity Shield · Radiation Storms · Infected AI · Save/Load</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <button id="stormBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer">Storm: Calm</button>
+        <button id="saveBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer">Save</button>
+        <button id="loadBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer">Load</button>
+        <button id="buildToggleBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-90 cursor-pointer">Build Mode [B]: OFF</button>
+        <label class="flex items-center gap-1.5 px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] cursor-pointer select-none">
+          <input id="debugTrace" type="checkbox" checked class="accent-[var(--primary)]" />
+          <span>Debug Trace</span>
+        </label>
+        <button id="resetBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] hover:opacity-80 cursor-pointer">Reset</button>
+      </div>
+    </div>
+
+    <!-- Viewport Card -->
+    <div class="relative rounded-lg overflow-hidden border border-[var(--border)] bg-[#0b1016]">
+      <canvas id="game" width="960" height="460" tabindex="0" class="block w-full h-auto outline-none cursor-grab active:cursor-grabbing"></canvas>
+
+      <!-- Center Crosshair -->
+      <div id="crosshair" class="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border border-white/60 bg-white/10"></div>
+
+      <!-- Survival Bars Overlay -->
+      <div class="pointer-events-none absolute top-3 left-3 w-48 space-y-1.5 p-2.5 rounded-md bg-black/55 backdrop-blur-sm border border-white/15 text-xs text-slate-100">
+        <div class="flex justify-between font-medium"><span>Health</span><span id="valHp" class="font-mono tabular-nums">100</span></div>
+        <div class="h-1.5 rounded bg-white/15 overflow-hidden"><div id="barHp" class="h-full bg-rose-500 transition-all" style="width:100%"></div></div>
+        <div class="flex justify-between"><span>Stamina</span><span id="valStam" class="font-mono tabular-nums">100</span></div>
+        <div class="h-1.5 rounded bg-white/15 overflow-hidden"><div id="barStam" class="h-full bg-emerald-400 transition-all" style="width:100%"></div></div>
+        <div class="flex justify-between"><span>Hunger</span><span id="valHun" class="font-mono tabular-nums">100</span></div>
+        <div class="h-1.5 rounded bg-white/15 overflow-hidden"><div id="barHun" class="h-full bg-amber-400 transition-all" style="width:100%"></div></div>
+        <div class="flex justify-between"><span>Hydration</span><span id="valHyd" class="font-mono tabular-nums">100</span></div>
+        <div class="h-1.5 rounded bg-white/15 overflow-hidden"><div id="barHyd" class="h-full bg-sky-400 transition-all" style="width:100%"></div></div>
+        <div class="flex justify-between"><span>Radiation</span><span id="valRad" class="font-mono tabular-nums">0</span></div>
+        <div class="h-1.5 rounded bg-white/15 overflow-hidden"><div id="barRad" class="h-full bg-fuchsia-500 transition-all" style="width:0%"></div></div>
+      </div>
+
+      <!-- Status Badge -->
+      <div id="zoneBadge" class="pointer-events-none absolute top-3 right-3 px-2.5 py-1 rounded-md text-xs font-medium bg-black/55 backdrop-blur-sm border border-white/15 text-slate-100">
+        Zone: Shelter Zero (Safe)
+      </div>
+
+      <!-- Build Toolbar Overlay -->
+      <div id="buildHud" class="hidden absolute top-12 right-3 p-2.5 rounded-md bg-black/70 backdrop-blur-sm border border-cyan-400/50 text-xs text-slate-100 space-y-1.5">
+        <div class="font-semibold text-cyan-200">BUILD MODE — 2m Grid</div>
+        <div class="flex gap-1.5">
+          <button data-piece="floor" class="pieceBtn px-2 py-1 rounded border border-white/20 bg-white/10 cursor-pointer">[Z] Floor (<span id="kitFloorHud">1</span>)</button>
+          <button data-piece="wall" class="pieceBtn px-2 py-1 rounded border border-white/20 bg-white/10 cursor-pointer">[X] Wall (<span id="kitWallHud">1</span>)</button>
+          <button data-piece="shield" class="pieceBtn px-2 py-1 rounded border border-white/20 bg-white/10 cursor-pointer">[C] Shield (<span id="kitShieldHud">0</span>)</button>
+        </div>
+        <div class="flex items-center justify-between gap-2 text-[11px] text-slate-300">
+          <span id="buildStatus">Press [F] or Click to place</span>
+          <button id="placeBtn" class="px-2 py-0.5 rounded bg-cyan-400 text-slate-950 font-semibold cursor-pointer">Place [F]</button>
+        </div>
+      </div>
+
+      <!-- Toast Feedback -->
+      <div id="toast" class="pointer-events-none absolute bottom-16 left-1/2 -translate-x-1/2 px-3 py-1.5 rounded-md text-xs font-medium bg-black/75 border border-emerald-400/50 text-emerald-200 opacity-0 transition-opacity whitespace-nowrap"></div>
+
+      <!-- Interaction Prompt -->
+      <div id="promptBox" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3.5 py-2 rounded-md bg-black/75 backdrop-blur-sm border border-amber-400/70 text-amber-100 text-xs font-medium shadow-lg">
+        <button id="promptBtn" class="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-bold cursor-pointer">E</button>
+        <span id="promptText">Interact</span>
+      </div>
+
+      <!-- Death Overlay -->
+      <div id="deadOverlay" class="hidden absolute inset-0 bg-black/75 flex flex-col items-center justify-center gap-3 text-slate-100">
+        <div class="text-xl font-bold text-rose-400">SIGNAL LOST — SURVIVOR DOWN</div>
+        <p class="text-xs text-slate-300">Environmental exposure or starvation depleted Health.</p>
+        <button id="respawnBtn" class="px-4 py-2 rounded-md bg-rose-500 hover:bg-rose-400 text-white text-xs font-semibold cursor-pointer">Respawn at Shelter Zero</button>
+      </div>
+    </div>
+
+    <!-- Bottom Controls: Inventory, Crafting, Log -->
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">
+      <!-- Inventory & Quick Consume -->
+      <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold">Inventory &amp; Kits</span>
+          <span class="text-[var(--muted-foreground)] font-mono">Ammo: <span id="ammoVal">12</span>/12 · Built: <span id="structCount">0</span></span>
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <div class="p-2 rounded bg-[var(--background)] border border-[var(--border)]">
+            <div class="text-[var(--muted-foreground)]">Scrap Metal</div>
+            <div id="invScrap" class="text-base font-mono font-semibold tabular-nums">0</div>
+          </div>
+          <div class="p-2 rounded bg-[var(--background)] border border-[var(--border)]">
+            <div class="text-[var(--muted-foreground)]">Build Kits (F/W/S)</div>
+            <div class="text-sm font-mono font-semibold tabular-nums"><span id="kitFloor">1</span> / <span id="kitWall">1</span> / <span id="kitShield">0</span></div>
+          </div>
+          <button id="useFood" class="p-1.5 rounded bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] text-left cursor-pointer">
+            <div class="text-[var(--muted-foreground)] flex justify-between"><span>Ration</span><kbd class="font-mono">[1]</kbd></div>
+            <div class="font-mono font-semibold tabular-nums"><span id="invFood">1</span> <span class="font-normal text-[var(--muted-foreground)]">+30 Hun</span></div>
+          </button>
+          <button id="useWater" class="p-1.5 rounded bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] text-left cursor-pointer">
+            <div class="text-[var(--muted-foreground)] flex justify-between"><span>Water</span><kbd class="font-mono">[2]</kbd></div>
+            <div class="font-mono font-semibold tabular-nums"><span id="invWater">1</span> <span class="font-normal text-[var(--muted-foreground)]">+35 Hyd</span></div>
+          </button>
+          <button id="useRad" class="col-span-2 p-1.5 rounded bg-[var(--background)] border border-[var(--border)] hover:border-[var(--primary)] flex items-center justify-between cursor-pointer">
+            <span class="text-[var(--muted-foreground)]">Anti-Rad Injector <kbd class="font-mono">[3]</kbd></span>
+            <span class="font-mono font-semibold tabular-nums"><span id="invRad">1</span> <span class="font-normal text-[var(--muted-foreground)]">-40 Rad</span></span>
+          </button>
+        </div>
+        <div class="text-[11px] text-[var(--muted-foreground)]">
+          Move: <kbd class="px-1 border border-[var(--border)] rounded font-mono">WASD</kbd> · Turn: <kbd class="px-1 border border-[var(--border)] rounded font-mono">Drag / Q-R</kbd> · Fire: <kbd class="px-1 border border-[var(--border)] rounded font-mono">Click / G</kbd> · Reload: <kbd class="px-1 border border-[var(--border)] rounded font-mono">T</kbd> · Use: <kbd class="px-1 border border-[var(--border)] rounded font-mono">E</kbd> · Build: <kbd class="px-1 border border-[var(--border)] rounded font-mono">B</kbd>
+        </div>
+      </div>
+
+      <!-- Crafting Recipes (Atomic Cost Deduction) -->
+      <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold">Crafting Bench</span>
+          <span class="text-[var(--muted-foreground)]">Server-validated</span>
+        </div>
+        <div id="craftList" class="space-y-1.5"></div>
+      </div>
+
+      <!-- Server Authority Event Log -->
+      <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] flex flex-col">
+        <div class="font-semibold mb-1.5 flex justify-between">
+          <span>Server Authority Log</span>
+          <span id="cooldownBadge" class="text-[var(--muted-foreground)] font-mono">Ready</span>
+        </div>
+        <div id="eventLog" class="space-y-1 font-mono text-[11px] text-[var(--muted-foreground)] max-h-40 overflow-y-auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.getElementById('game');
+      const ctx = canvas.getContext('2d');
+
+      const TRACE_DISTANCE = 3.5;
+      const COOLDOWN_SECONDS = 0.35;
+      const CAMERA_BOOM = 4.2;
+      const CAMERA_HEIGHT = 2.0;
+      const GRID_SIZE = 2.0;
+      const SHIELD_RADIUS = 4.6;
+      const ANOMALY = { x: 10.5, z: -7.5, r: 4.5 };
+      const SAVE_KEY = 'fourth_calamity_save_v1';
+      const MAG_SIZE = 12;
+      const WEAPON_DAMAGE = 25;
+      const WEAPON_RANGE = 18;
+      const FIRE_COOLDOWN = 0.25;
+
+      const RECIPES = [
+        { id: 'floor', label: 'Floor Module', costScrap: 1, grant: 'floor', qty: 1, note: '2×2m base plate' },
+        { id: 'wall', label: 'Wall Module', costScrap: 2, grant: 'wall', qty: 1, note: '2m shelter wall' },
+        { id: 'shield', label: 'Calamity Shield', costScrap: 4, grant: 'shield', qty: 1, note: 'Blocks RAD (4.6m)' },
+        { id: 'water', label: 'Purified Water', costScrap: 2, grant: 'water', qty: 1, note: '+35 Hydration' },
+        { id: 'antirad', label: 'Anti-Rad Dose', costScrap: 3, grant: 'antirad', qty: 1, note: '-40 Radiation' },
+      ];
+
+      const keys = new Set();
+      let dragging = false;
+      let dragMoved = false;
+      let lastMouseX = 0;
+      let toastTimer = null;
+      let lastTime = performance.now();
+      let simTime = 0;
+
+      let player, inv, nodes, structures, enemies, currentTarget, lastInteractTime, lastShotTime, survivalAccum;
+      let ammo = MAG_SIZE;
+      let tracer = null;
+      let buildMode = false;
+      let selectedPiece = 'wall';
+      let lastScrapRendered = -1;
+      let stormActive = false;
+      let stormTimer = 0;
+
+      const ashParticles = Array.from({ length: 48 }, () => ({
+        x: (Math.random() - 0.5) * 32,
+        y: Math.random() * 8,
+        z: (Math.random() - 0.5) * 32,
+        s: 0.4 + Math.random() * 0.9,
+      }));
+
+      const logEl = document.getElementById('eventLog');
+      function logEvent(msg, tone = 'info') {
+        const line = document.createElement('div');
+        const ts = simTime.toFixed(1).padStart(5, ' ');
+        line.textContent = `[${ts}s] ${msg}`;
+        if (tone === 'ok') line.style.color = '#6ee7b7';
+        else if (tone === 'warn') line.style.color = '#fcd34d';
+        else if (tone === 'err') line.style.color = '#fda4af';
+        else if (tone === 'build') line.style.color = '#67e8f9';
+        logEl.prepend(line);
+        while (logEl.children.length > 30) logEl.lastChild.remove();
+      }
+
+      function showToast(msg, ok = true) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.style.borderColor = ok ? 'rgba(52,211,153,0.6)' : 'rgba(251,113,133,0.7)';
+        el.style.color = ok ? '#a7f3d0' : '#fecdd3';
+        el.style.opacity = '1';
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 1800);
+      }
+
+      function renderCraftingUI() {
+        const list = document.getElementById('craftList');
+        list.innerHTML = '';
+        for (const r of RECIPES) {
+          const canAfford = inv.scrap >= r.costScrap;
+          const btn = document.createElement('button');
+          btn.className = 'w-full px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--background)] flex items-center justify-between text-left transition-opacity ' +
+            (canAfford ? 'hover:border-[var(--primary)] cursor-pointer' : 'opacity-50 cursor-not-allowed');
+          btn.innerHTML = `<span><span class="font-medium">${r.label}</span> <span class="text-[11px] text-[var(--muted-foreground)]">· ${r.note}</span></span>` +
+            `<span class="font-mono text-[11px] ${canAfford ? 'text-emerald-400' : 'text-rose-400'}">${r.costScrap} Scrap</span>`;
+          btn.addEventListener('click', () => craftRecipe(r));
+          list.appendChild(btn);
+        }
+      }
+
+      function craftRecipe(r) {
+        if (player.dead) return;
+        if (inv.scrap < r.costScrap) {
+          logEvent(`[CRAFT] Rejected ${r.id}: need ${r.costScrap} scrap`, 'err');
+          showToast(`Need ${r.costScrap} Scrap Metal`, false);
+          return;
+        }
+        // Atomic cost deduction + grant
+        inv.scrap -= r.costScrap;
+        inv[r.grant] += r.qty;
+        logEvent(`[CRAFT] -${r.costScrap} scrap → +${r.qty} ${r.grant}`, 'ok');
+        showToast(`Crafted: ${r.label}`);
+        syncHud();
+      }
+
+      function initWorld() {
+        player = {
+          x: 0, y: 0, z: 4.5, vy: 0,
+          yaw: Math.PI, pitch: 0.12,
+          hp: 100, stamina: 100, hunger: 100, hydration: 100, radiation: 0,
+          dead: false,
+        };
+        inv = { scrap: 4, food: 1, water: 1, antirad: 1, floor: 1, wall: 1, shield: 0 };
+        structures = [];
+        enemies = [
+          { id: 'inf_1', name: 'Infected #1', homeX: -7.5, homeZ: -9.0, x: -7.5, z: -9.0, hp: 75, maxHp: 75, state: 'Patrol', lastAtk: -10, phase: 0 },
+          { id: 'inf_2', name: 'Infected #2', homeX: 8.5, homeZ: -3.5, x: 8.5, z: -3.5, hp: 75, maxHp: 75, state: 'Patrol', lastAtk: -10, phase: 2.1 },
+        ];
+        ammo = MAG_SIZE;
+        tracer = null;
+        currentTarget = null;
+        lastInteractTime = -10;
+        lastShotTime = -10;
+        survivalAccum = 0;
+        buildMode = false;
+        selectedPiece = 'wall';
+        lastScrapRendered = -1;
+        logEl.innerHTML = '';
+
+        nodes = [
+          {
+            id: 'beacon_repeat', kind: 'beacon', label: 'Inspect Test Beacon',
+            x: -2.2, z: -0.5, w: 0.7, h: 1.8, color: '#f59e0b',
+            singleUse: false, used: false, count: 0,
+          },
+          {
+            id: 'cache_once', kind: 'cache', label: 'Salvage One-Time Cache',
+            x: 2.3, z: -0.5, w: 0.9, h: 1.1, color: '#a855f7',
+            singleUse: true, used: false, count: 0,
+          },
+          {
+            id: 'scrap_1', kind: 'resource', resourceId: 'scrap', displayName: 'Scrap Metal',
+            x: -5.8, z: -4.2, w: 1.1, h: 1.0, color: '#38bdf8',
+            yieldAmt: 2, maxHarvests: 4, remaining: 4, respawnSec: 15, respawnTimer: 0,
+          },
+          {
+            id: 'scrap_2', kind: 'resource', resourceId: 'scrap', displayName: 'Salvage Wreck',
+            x: 6.2, z: -2.0, w: 1.2, h: 1.1, color: '#0ea5e9',
+            yieldAmt: 3, maxHarvests: 3, remaining: 3, respawnSec: 18, respawnTimer: 0,
+          },
+          {
+            id: 'ration_1', kind: 'resource', resourceId: 'food', displayName: 'Ration Crate',
+            x: -1.5, z: -6.8, w: 0.9, h: 0.85, color: '#34d399',
+            yieldAmt: 1, maxHarvests: 2, remaining: 2, respawnSec: 20, respawnTimer: 0,
+          },
+          {
+            id: 'water_1', kind: 'resource', resourceId: 'water', displayName: 'Water Condenser',
+            x: 3.4, z: -6.0, w: 0.85, h: 1.5, color: '#60a5fa',
+            yieldAmt: 1, maxHarvests: 2, remaining: 2, respawnSec: 20, respawnTimer: 0,
+          },
+          {
+            id: 'rad_cache', kind: 'resource', resourceId: 'antirad', displayName: 'Anomaly Anti-Rad',
+            x: 10.5, z: -7.5, w: 0.9, h: 1.3, color: '#e879f9',
+            yieldAmt: 1, maxHarvests: 2, remaining: 2, respawnSec: 25, respawnTimer: 0,
+          },
+        ];
+
+        document.getElementById('deadOverlay').classList.add('hidden');
+        logEvent('[AUTH] Spawned at Shelter Zero (+4 starter scrap, 1 floor, 1 wall)');
+        syncHud();
+      }
+
+      function getPrompt(n) {
+        if (n.kind === 'resource') return `Harvest ${n.displayName} (${n.remaining} left)`;
+        if (n.kind === 'beacon') return `${n.label} (uses: ${n.count})`;
+        return n.label;
+      }
+
+      function canInteract(n) {
+        if (n.kind === 'resource') return n.remaining > 0;
+        if (n.singleUse && n.used) return false;
+        return true;
+      }
+
+      function findTarget() {
+        if (buildMode) return null;
+        const fx = Math.sin(player.yaw);
+        const fz = Math.cos(player.yaw);
+        let best = null;
+        let bestScore = -Infinity;
+
+        for (const n of nodes) {
+          if (!canInteract(n)) continue;
+          const dx = n.x - player.x;
+          const dz = n.z - player.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > TRACE_DISTANCE) continue;
+          const dot = (dx * fx + dz * fz) / (dist || 1);
+          if (dot < 0.72) continue;
+          const score = dot - dist * 0.08;
+          if (score > bestScore) {
+            bestScore = score;
+            best = n;
+          }
+        }
+        return best;
+      }
+
+      function tryInteract() {
+        if (player.dead || buildMode) return;
+        const target = findTarget();
+        if (!target) {
+          showToast('No valid interactable in range (3.5m).', false);
+          return;
+        }
+        if (simTime - lastInteractTime < COOLDOWN_SECONDS) {
+          logEvent('[COOLDOWN] Ignored duplicate E press', 'warn');
+          return;
+        }
+        lastInteractTime = simTime;
+        const actionPrompt = getPrompt(target);
+
+        if (target.kind === 'resource') {
+          target.remaining -= 1;
+          inv[target.resourceId] += target.yieldAmt;
+          logEvent(`[SERVER] +${target.yieldAmt} ${target.resourceId} (${target.remaining} left)`, 'ok');
+          if (target.remaining === 0) {
+            target.respawnTimer = target.respawnSec;
+            logEvent(`[NODE] ${target.displayName} depleted; respawn in ${target.respawnSec}s`, 'warn');
+          }
+        } else {
+          target.count += 1;
+          if (target.singleUse) {
+            target.used = true;
+            if (target.id === 'cache_once') inv.scrap += 5;
+            logEvent(`[SERVER] Single-use locked: ${target.id} (+5 scrap)`, 'ok');
+          } else {
+            logEvent(`[SERVER] Beacon activated (#${target.count})`, 'ok');
+          }
+        }
+        showToast(`Activated: ${actionPrompt}`, true);
+        syncHud();
+      }
+
+      function consume(type) {
+        if (player.dead) return;
+        if (type === 'food' && inv.food > 0) {
+          inv.food -= 1;
+          player.hunger = Math.min(100, player.hunger + 30);
+          logEvent('[SURVIVAL] Consumed Ration (+30 Hunger)', 'ok');
+          showToast('Consumed Ration (+30 Hunger)');
+        } else if (type === 'water' && inv.water > 0) {
+          inv.water -= 1;
+          player.hydration = Math.min(100, player.hydration + 35);
+          logEvent('[SURVIVAL] Consumed Water (+35 Hydration)', 'ok');
+          showToast('Consumed Water (+35 Hydration)');
+        } else if (type === 'antirad' && inv.antirad > 0) {
+          inv.antirad -= 1;
+          player.radiation = Math.max(0, player.radiation - 40);
+          logEvent('[SURVIVAL] Used Anti-Rad (-40 Radiation)', 'ok');
+          showToast('Used Anti-Rad (-40 Radiation)');
+        }
+        syncHud();
+      }
+
+      function getBuildGhost() {
+        const fx = Math.sin(player.yaw);
+        const fz = Math.cos(player.yaw);
+        const rawX = player.x + fx * 3.0;
+        const rawZ = player.z + fz * 3.0;
+        const gx = Math.round(rawX / GRID_SIZE) * GRID_SIZE;
+        const gz = Math.round(rawZ / GRID_SIZE) * GRID_SIZE;
+        const inBounds = gx >= -16 && gx <= 16 && gz >= -10 && gz <= 16;
+        const overlap = structures.some((s) => s.gx === gx && s.gz === gz && s.type === selectedPiece);
+        const hasKit = inv[selectedPiece] > 0;
+        const valid = inBounds && !overlap && hasKit;
+        let reason = 'Valid — Press [F] to place';
+        if (!hasKit) reason = `No ${selectedPiece} kit (craft more!)`;
+        else if (overlap) reason = 'Blocked: grid cell occupied';
+        else if (!inBounds) reason = 'Out of buildable bounds';
+        return { gx, gz, type: selectedPiece, valid, reason, yaw: player.yaw };
+      }
+
+      function placeBuildPiece() {
+        if (!buildMode || player.dead) return;
+        const ghost = getBuildGhost();
+        if (!ghost.valid) {
+          logEvent(`[BUILD] Rejected: ${ghost.reason}`, 'err');
+          showToast(ghost.reason, false);
+          return;
+        }
+        inv[ghost.type] -= 1;
+        structures.push({
+          type: ghost.type,
+          gx: ghost.gx,
+          gz: ghost.gz,
+          axis: Math.abs(Math.sin(player.yaw)) > Math.abs(Math.cos(player.yaw)) ? 'z' : 'x',
+        });
+        logEvent(`[BUILD] Placed ${ghost.type} at (${ghost.gx}, ${ghost.gz})`, 'build');
+        showToast(`Built: ${ghost.type.toUpperCase()}`);
+        syncHud();
+      }
+
+      function fireWeapon() {
+        if (player.dead || buildMode) return;
+        if (simTime - lastShotTime < FIRE_COOLDOWN) return;
+        if (ammo <= 0) {
+          showToast('Empty mag — press [T] to reload', false);
+          return;
+        }
+        lastShotTime = simTime;
+        ammo -= 1;
+
+        const fx = Math.sin(player.yaw);
+        const fz = Math.cos(player.yaw);
+        let hitEnemy = null;
+        let hitDist = WEAPON_RANGE;
+
+        for (const en of enemies) {
+          if (en.state === 'Dead') continue;
+          const dx = en.x - player.x;
+          const dz = en.z - player.z;
+          const proj = dx * fx + dz * fz;
+          if (proj < 0.2 || proj > hitDist) continue;
+          const perp = Math.abs(dx * fz - dz * fx);
+          if (perp <= 0.95) {
+            hitDist = proj;
+            hitEnemy = en;
+          }
+        }
+
+        const endX = hitEnemy ? hitEnemy.x : player.x + fx * WEAPON_RANGE;
+        const endZ = hitEnemy ? hitEnemy.z : player.z + fz * WEAPON_RANGE;
+        tracer = { x0: player.x, y0: player.y + 1.15, z0: player.z, x1: endX, y1: 1.0, z1: endZ, until: simTime + 0.14, hit: !!hitEnemy };
+
+        if (hitEnemy) {
+          hitEnemy.hp = Math.max(0, hitEnemy.hp - WEAPON_DAMAGE);
+          hitEnemy.state = hitEnemy.hp > 0 ? 'Chase' : 'Dead';
+          logEvent(`[COMBAT] Hit ${hitEnemy.name} for ${WEAPON_DAMAGE} dmg (${hitEnemy.hp} HP)`, 'ok');
+          if (hitEnemy.hp <= 0) {
+            inv.scrap += 3;
+            logEvent(`[LOOT] ${hitEnemy.name} defeated → +3 scrap`, 'ok');
+            showToast(`Defeated ${hitEnemy.name}! (+3 Scrap)`);
+          }
+        } else {
+          logEvent('[COMBAT] Shot missed', 'info');
+        }
+        syncHud();
+      }
+
+      function reloadWeapon() {
+        if (player.dead || ammo === MAG_SIZE) return;
+        ammo = MAG_SIZE;
+        logEvent('[COMBAT] Pulse Pistol reloaded (12/12)', 'info');
+        showToast('Reloaded (12/12)');
+        syncHud();
+      }
+
+      function saveGame() {
+        try {
+          const payload = {
+            saveVersion: 1,
+            player,
+            inv,
+            ammo,
+            structures,
+            enemies,
+            nodes: nodes.map((n) => ({ id: n.id, used: n.used, count: n.count, remaining: n.remaining, respawnTimer: n.respawnTimer })),
+          };
+          localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+          logEvent(`[SAVE] Saved v1 (${structures.length} structures, ${inv.scrap} scrap)`, 'ok');
+          showToast('Saved to local browser slot!');
+        } catch (err) {
+          logEvent('[SAVE] Failed (storage blocked)', 'err');
+          showToast('Save failed', false);
+        }
+      }
+
+      function loadGame() {
+        try {
+          const raw = localStorage.getItem(SAVE_KEY);
+          if (!raw) {
+            showToast('No save found yet', false);
+            return;
+          }
+          const data = JSON.parse(raw);
+          player = data.player;
+          inv = data.inv;
+          ammo = data.ammo ?? MAG_SIZE;
+          structures = data.structures ?? [];
+          enemies = data.enemies ?? enemies;
+          if (Array.isArray(data.nodes)) {
+            for (const sn of data.nodes) {
+              const target = nodes.find((n) => n.id === sn.id);
+              if (target) Object.assign(target, sn);
+            }
+          }
+          lastScrapRendered = -1;
+          document.getElementById('deadOverlay').classList.toggle('hidden', !player.dead);
+          logEvent(`[LOAD] Restored v${data.saveVersion} (${structures.length} structures)`, 'ok');
+          showToast('Save loaded!');
+          syncHud();
+        } catch (err) {
+          logEvent('[LOAD] Failed to parse save', 'err');
+          showToast('Load failed', false);
+        }
+      }
+
+      function isPlayerShielded() {
+        return structures.some((s) => s.type === 'shield' && Math.hypot(player.x - s.gx, player.z - s.gz) <= SHIELD_RADIUS);
+      }
+
+      function syncHud() {
+        const setBar = (idVal, idBar, v) => {
+          document.getElementById(idVal).textContent = Math.round(v);
+          document.getElementById(idBar).style.width = `${Math.max(0, Math.min(100, v))}%`;
+        };
+        setBar('valHp', 'barHp', player.hp);
+        setBar('valStam', 'barStam', player.stamina);
+        setBar('valHun', 'barHun', player.hunger);
+        setBar('valHyd', 'barHyd', player.hydration);
+        setBar('valRad', 'barRad', player.radiation);
+
+        document.getElementById('invScrap').textContent = inv.scrap;
+        document.getElementById('invFood').textContent = inv.food;
+        document.getElementById('invWater').textContent = inv.water;
+        document.getElementById('invRad').textContent = inv.antirad;
+        document.getElementById('kitFloor').textContent = inv.floor;
+        document.getElementById('kitWall').textContent = inv.wall;
+        document.getElementById('kitShield').textContent = inv.shield;
+        document.getElementById('kitFloorHud').textContent = inv.floor;
+        document.getElementById('kitWallHud').textContent = inv.wall;
+        document.getElementById('kitShieldHud').textContent = inv.shield;
+        document.getElementById('structCount').textContent = structures.length;
+        document.getElementById('ammoVal').textContent = ammo;
+
+        const inRad = Math.hypot(player.x - ANOMALY.x, player.z - ANOMALY.z) <= ANOMALY.r;
+        const shielded = isPlayerShielded();
+        const stormBtn = document.getElementById('stormBtn');
+        stormBtn.textContent = stormActive ? 'Storm: RADIATION' : 'Storm: Calm';
+        stormBtn.style.borderColor = stormActive ? 'rgb(245,158,11)' : 'var(--border)';
+
+        const badge = document.getElementById('zoneBadge');
+        if (shielded) {
+          badge.textContent = (inRad || stormActive) ? 'Zone: Shielded (RAD BLOCKED)' : 'Zone: Calamity Shield (Protected)';
+          badge.style.borderColor = 'rgba(34,211,238,0.85)';
+          badge.style.color = '#a5f3fc';
+        } else if (stormActive) {
+          badge.textContent = 'CALAMITY: RADIATION STORM — Seek Shield!';
+          badge.style.borderColor = 'rgba(245,158,11,0.9)';
+          badge.style.color = '#fde68a';
+        } else if (inRad) {
+          badge.textContent = 'Zone: Crimson Anomaly (HIGH RAD)';
+          badge.style.borderColor = 'rgba(232,121,249,0.85)';
+          badge.style.color = '#f5d0fe';
+        } else {
+          badge.textContent = 'Zone: Shelter Zero (Safe)';
+          badge.style.borderColor = 'rgba(255,255,255,0.15)';
+          badge.style.color = '#f1f5f9';
+        }
+
+        const buildBtn = document.getElementById('buildToggleBtn');
+        buildBtn.textContent = `Build Mode [B]: ${buildMode ? 'ON' : 'OFF'}`;
+        buildBtn.style.borderColor = buildMode ? 'rgb(34,211,238)' : 'var(--border)';
+        document.getElementById('buildHud').classList.toggle('hidden', !buildMode);
+
+        for (const el of document.querySelectorAll('.pieceBtn')) {
+          const active = el.dataset.piece === selectedPiece;
+          el.style.borderColor = active ? 'rgb(34,211,238)' : 'rgba(255,255,255,0.2)';
+          el.style.background = active ? 'rgba(34,211,238,0.25)' : 'rgba(255,255,255,0.08)';
+        }
+
+        if (buildMode) {
+          const g = getBuildGhost();
+          const st = document.getElementById('buildStatus');
+          st.textContent = g.reason;
+          st.style.color = g.valid ? '#6ee7b7' : '#fda4af';
+        }
+
+        const promptBox = document.getElementById('promptBox');
+        if (currentTarget && !player.dead && !buildMode) {
+          promptBox.classList.remove('hidden');
+          document.getElementById('promptText').textContent = getPrompt(currentTarget);
+        } else {
+          promptBox.classList.add('hidden');
+        }
+
+        const cdLeft = Math.max(0, COOLDOWN_SECONDS - (simTime - lastInteractTime));
+        document.getElementById('cooldownBadge').textContent = cdLeft > 0 ? `CD ${cdLeft.toFixed(2)}s` : 'Ready';
+        if (lastScrapRendered !== inv.scrap) {
+          lastScrapRendered = inv.scrap;
+          renderCraftingUI();
+        }
+      }
+
+      function getCamera() {
+        const fx = Math.sin(player.yaw);
+        const fz = Math.cos(player.yaw);
+        return {
+          x: player.x - fx * CAMERA_BOOM,
+          y: player.y + CAMERA_HEIGHT + player.pitch * 1.4,
+          z: player.z - fz * CAMERA_BOOM,
+          fx, fz,
+          rx: -fz, rz: fx,
+          fov: 580,
+        };
+      }
+
+      function project(wx, wy, wz, cam) {
+        const dx = wx - cam.x;
+        const dy = wy - cam.y;
+        const dz = wz - cam.z;
+        const cz = dx * cam.fx + dz * cam.fz;
+        if (cz <= 0.25) return null;
+        const cx = dx * cam.rx + dz * cam.rz;
+        const cy = dy - cam.pitch * cz * 0.15;
+        const scale = cam.fov / cz;
+        return {
+          sx: canvas.width * 0.5 + cx * scale,
+          sy: canvas.height * 0.5 - cy * scale,
+          depth: cz,
+          scale,
+        };
+      }
+
+      function drawPoly(pts, fill, stroke, lineW = 1) {
+        if (pts.some((p) => !p)) return;
+        ctx.beginPath();
+        ctx.moveTo(pts[0].sx, pts[0].sy);
+        for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].sx, pts[i].sy);
+        ctx.closePath();
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineW; ctx.stroke(); }
+      }
+
+      function drawBox(x, y, z, w, h, d, color, highlight, cam, alpha = 1, strokeOverride = null) {
+        const hw = w * 0.5, hd = d * 0.5;
+        const corners = [
+          [x - hw, y, z - hd], [x + hw, y, z - hd],
+          [x + hw, y, z + hd], [x - hw, y, z + hd],
+          [x - hw, y + h, z - hd], [x + hw, y + h, z - hd],
+          [x + hw, y + h, z + hd], [x - hw, y + h, z + hd],
+        ].map((v) => project(v[0], v[1], v[2], cam));
+
+        const stroke = strokeOverride ?? (highlight ? '#fef08a' : 'rgba(255,255,255,0.28)');
+        const lw = highlight ? 2.4 : 1;
+        const faces = [
+          { idx: [0, 1, 5, 4], shade: 0.72 },
+          { idx: [1, 2, 6, 5], shade: 0.84 },
+          { idx: [2, 3, 7, 6], shade: 0.76 },
+          { idx: [3, 0, 4, 7], shade: 0.65 },
+          { idx: [4, 5, 6, 7], shade: 1.0 },
+        ];
+        faces.sort((a, b) => {
+          const da = a.idx.reduce((s, i) => s + (corners[i]?.depth ?? 999), 0);
+          const db = b.idx.reduce((s, i) => s + (corners[i]?.depth ?? 999), 0);
+          return db - da;
+        });
+        for (const f of faces) {
+          ctx.globalAlpha = f.shade * alpha;
+          drawPoly(f.idx.map((i) => corners[i]), color, stroke, lw);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawGroundCircle(cx, cz, r, fill, stroke, cam, dashed = false) {
+        ctx.beginPath();
+        let started = false;
+        for (let s = 0; s <= 32; s++) {
+          const ang = (s / 32) * Math.PI * 2;
+          const p = project(cx + Math.cos(ang) * r, 0.05, cz + Math.sin(ang) * r, cam);
+          if (!p) continue;
+          if (!started) { ctx.moveTo(p.sx, p.sy); started = true; }
+          else ctx.lineTo(p.sx, p.sy);
+        }
+        if (!started) return;
+        if (dashed) ctx.setLineDash([5, 5]);
+        if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
+        if (dashed) ctx.setLineDash([]);
+      }
+
+      function render() {
+        const W = canvas.width, H = canvas.height;
+        const cam = getCamera();
+        const showDebug = document.getElementById('debugTrace').checked;
+
+        const sky = ctx.createLinearGradient(0, 0, 0, H);
+        if (stormActive) {
+          sky.addColorStop(0, '#1e0e26');
+          sky.addColorStop(0.42, '#5c2c1a');
+          sky.addColorStop(0.6, '#7c3f1c');
+          sky.addColorStop(1, '#1d1216');
+        } else {
+          sky.addColorStop(0, '#090d14');
+          sky.addColorStop(0.42, '#1f2430');
+          sky.addColorStop(0.6, '#3a2c29');
+          sky.addColorStop(1, '#15181f');
+        }
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, H);
+
+        // Ground 2m grid (matches building snap grid)
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = buildMode ? 'rgba(56,189,248,0.28)' : 'rgba(148,163,184,0.16)';
+        for (let i = -18; i <= 18; i += 2) {
+          const a = project(i, 0, -18, cam), b = project(i, 0, 18, cam);
+          if (a && b) { ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke(); }
+          const c = project(-18, 0, i, cam), d = project(18, 0, i, cam);
+          if (c && d) { ctx.beginPath(); ctx.moveTo(c.sx, c.sy); ctx.lineTo(d.sx, d.sy); ctx.stroke(); }
+        }
+
+        // Crimson Basin radiation anomaly
+        drawGroundCircle(ANOMALY.x, ANOMALY.z, ANOMALY.r, 'rgba(217,70,239,0.13)', 'rgba(232,121,249,0.75)', cam);
+
+        // Active Calamity Shield coverage rings
+        for (const s of structures) {
+          if (s.type === 'shield') {
+            drawGroundCircle(s.gx, s.gz, SHIELD_RADIUS, 'rgba(34,211,238,0.11)', 'rgba(34,211,238,0.85)', cam);
+          }
+        }
+
+        // Placed floor plates drawn before standing objects
+        for (const s of structures) {
+          if (s.type === 'floor') {
+            drawBox(s.gx, 0, s.gz, 1.98, 0.14, 1.98, '#64748b', false, cam, 0.95);
+          }
+        }
+
+        // Optional debug trace range ring
+        if (showDebug && !buildMode) {
+          drawGroundCircle(player.x, player.z, TRACE_DISTANCE, null, 'rgba(250,204,21,0.45)', cam, true);
+        }
+
+        const drawables = [];
+
+        // Shelter Zero bunker landmark
+        drawables.push({
+          depth: Math.hypot(-cam.x, -11.5 - cam.z),
+          draw: () => {
+            drawBox(0, 0, -11.5, 6.2, 3.0, 3.6, '#334155', false, cam);
+            drawBox(0, 0, -9.6, 1.8, 2.2, 0.25, '#0f172a', false, cam);
+            const lbl = project(0, 3.5, -11.5, cam);
+            if (lbl) {
+              ctx.fillStyle = '#e2e8f0';
+              ctx.font = 'bold 12px sans-serif';
+              ctx.textAlign = 'center';
+              ctx.fillText('SHELTER ZERO', lbl.sx, lbl.sy);
+            }
+          },
+        });
+
+        // Placed walls and shield emitters
+        for (const s of structures) {
+          if (s.type === 'floor') continue;
+          drawables.push({
+            depth: Math.hypot(s.gx - cam.x, s.gz - cam.z),
+            draw: () => {
+              if (s.type === 'wall') {
+                const w = s.axis === 'x' ? 2.0 : 0.28;
+                const d = s.axis === 'x' ? 0.28 : 2.0;
+                drawBox(s.gx, 0, s.gz, w, 2.2, d, '#475569', false, cam, 1, 'rgba(148,163,184,0.6)');
+              } else if (s.type === 'shield') {
+                drawBox(s.gx, 0, s.gz, 0.75, 1.9, 0.75, '#06b6d4', false, cam, 1, '#a5f3fc');
+                const lbl = project(s.gx, 2.4, s.gz, cam);
+                if (lbl && lbl.depth < 20) {
+                  ctx.fillStyle = '#67e8f9';
+                  ctx.font = 'bold 12px sans-serif';
+                  ctx.textAlign = 'center';
+                  ctx.fillText('CALAMITY SHIELD', lbl.sx, lbl.sy);
+                }
+              }
+            },
+          });
+        }
+
+        // World resource nodes & beacons
+        for (const n of nodes) {
+          drawables.push({
+            depth: Math.hypot(n.x - cam.x, n.z - cam.z),
+            draw: () => {
+              if (n.kind === 'resource' && n.remaining <= 0) {
+                const p = project(n.x, 0.5, n.z, cam);
+                if (p) {
+                  ctx.fillStyle = 'rgba(226,232,240,0.6)';
+                  ctx.font = '12px monospace';
+                  ctx.textAlign = 'center';
+                  ctx.fillText(`Respawn ${Math.ceil(n.respawnTimer)}s`, p.sx, p.sy);
+                }
+                return;
+              }
+              const isUsed = n.singleUse && n.used;
+              const isHi = currentTarget === n;
+              drawBox(n.x, 0, n.z, n.w, n.h, n.w, isUsed ? '#475569' : n.color, isHi, cam);
+              const lbl = project(n.x, n.h + 0.45, n.z, cam);
+              if (lbl && lbl.depth < 18) {
+                ctx.fillStyle = isHi ? '#fef08a' : (isUsed ? '#94a3b8' : '#f8fafc');
+                ctx.font = isHi ? 'bold 12px sans-serif' : '12px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(isUsed ? 'Used (Locked)' : (n.kind === 'resource' ? `${n.displayName} (${n.remaining})` : n.label), lbl.sx, lbl.sy);
+              }
+            },
+          });
+        }
+
+        // Build preview ghost
+        if (buildMode && !player.dead) {
+          const g = getBuildGhost();
+          const col = g.valid ? '#22c55e' : '#ef4444';
+          const stroke = g.valid ? '#bbf7d0' : '#fecaca';
+          drawables.push({
+            depth: Math.hypot(g.gx - cam.x, g.gz - cam.z),
+            draw: () => {
+              if (g.type === 'floor') drawBox(g.gx, 0.02, g.gz, 1.98, 0.16, 1.98, col, false, cam, 0.5, stroke);
+              else if (g.type === 'wall') {
+                const axis = Math.abs(Math.sin(player.yaw)) > Math.abs(Math.cos(player.yaw)) ? 'z' : 'x';
+                drawBox(g.gx, 0, g.gz, axis === 'x' ? 2.0 : 0.28, 2.2, axis === 'x' ? 0.28 : 2.0, col, false, cam, 0.45, stroke);
+              } else {
+                drawBox(g.gx, 0, g.gz, 0.75, 1.9, 0.75, col, false, cam, 0.5, stroke);
+                drawGroundCircle(g.gx, g.gz, SHIELD_RADIUS, g.valid ? 'rgba(34,211,238,0.08)' : 'rgba(239,68,68,0.08)', stroke, cam, true);
+              }
+            },
+          });
+        }
+
+        // Infected enemies
+        for (const en of enemies) {
+          if (en.state === 'Dead') continue;
+          drawables.push({
+            depth: Math.hypot(en.x - cam.x, en.z - cam.z),
+            draw: () => {
+              const col = en.state === 'Attack' ? '#ef4444' : (en.state === 'Chase' ? '#f97316' : '#84cc16');
+              drawBox(en.x, 0, en.z, 0.72, 1.5, 0.55, col, en.state === 'Attack', cam, 1, '#fee2e2');
+              drawBox(en.x, 1.5, en.z, 0.42, 0.42, 0.42, '#1f2937', false, cam, 1, col);
+              const lbl = project(en.x, 2.25, en.z, cam);
+              if (lbl && lbl.depth < 24) {
+                const bw = 44;
+                ctx.fillStyle = 'rgba(0,0,0,0.65)';
+                ctx.fillRect(lbl.sx - bw * 0.5, lbl.sy - 8, bw, 6);
+                ctx.fillStyle = '#f43f5e';
+                ctx.fillRect(lbl.sx - bw * 0.5, lbl.sy - 8, bw * (en.hp / en.maxHp), 6);
+                ctx.fillStyle = '#fef2f2';
+                ctx.font = 'bold 11px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(`INFECTED [${en.state}]`, lbl.sx, lbl.sy - 12);
+              }
+            },
+          });
+        }
+
+        // Survivor pawn
+        drawables.push({
+          depth: Math.hypot(player.x - cam.x, player.z - cam.z),
+          draw: () => {
+            drawBox(player.x, player.y, player.z, 0.55, 1.35, 0.42, '#475569', false, cam);
+            drawBox(player.x, player.y + 1.35, player.z, 0.36, 0.36, 0.36, '#cbd5e1', false, cam);
+            drawBox(player.x - Math.sin(player.yaw) * 0.25, player.y + 0.85, player.z - Math.cos(player.yaw) * 0.25, 0.28, 0.45, 0.14, '#0ea5e9', false, cam);
+          },
+        });
+
+        drawables.sort((a, b) => b.depth - a.depth);
+        for (const item of drawables) item.draw();
+
+        // Pulse Pistol tracer beam
+        if (tracer && simTime <= tracer.until) {
+          const t0 = project(tracer.x0, tracer.y0, tracer.z0, cam);
+          const t1 = project(tracer.x1, tracer.y1, tracer.z1, cam);
+          if (t0 && t1) {
+            ctx.beginPath();
+            ctx.moveTo(t0.sx, t0.sy);
+            ctx.lineTo(t1.sx, t1.sy);
+            ctx.strokeStyle = tracer.hit ? '#fb7185' : '#38bdf8';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+          }
+        }
+
+        // Debug camera ray line
+        if (showDebug && !buildMode) {
+          const p0 = project(player.x, player.y + 1.25, player.z, cam);
+          const endX = currentTarget ? currentTarget.x : player.x + cam.fx * TRACE_DISTANCE;
+          const endY = currentTarget ? currentTarget.h * 0.6 : player.y + 1.1;
+          const endZ = currentTarget ? currentTarget.z : player.z + cam.fz * TRACE_DISTANCE;
+          const p1 = project(endX, endY, endZ, cam);
+          if (p0 && p1) {
+            ctx.beginPath();
+            ctx.moveTo(p0.sx, p0.sy);
+            ctx.lineTo(p1.sx, p1.sy);
+            ctx.strokeStyle = currentTarget ? '#4ade80' : 'rgba(248,113,113,0.75)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+        }
+
+        // Drifting ash
+        ctx.fillStyle = 'rgba(226,232,240,0.42)';
+        for (const a of ashParticles) {
+          const p = project(a.x, a.y, a.z, cam);
+          if (p && p.depth < 24) ctx.fillRect(p.sx, p.sy, 2 * a.s, 2 * a.s);
+        }
+      }
+
+      function step(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        simTime += dt;
+
+        for (const a of ashParticles) {
+          a.x += dt * 0.4 * a.s;
+          a.y -= dt * 0.25 * a.s;
+          if (a.y < 0.1) a.y = 7.5;
+          if (a.x > 16) a.x = -16;
+        }
+
+        for (const n of nodes) {
+          if (n.kind === 'resource' && n.remaining === 0) {
+            n.respawnTimer -= dt;
+            if (n.respawnTimer <= 0) {
+              n.remaining = n.maxHarvests;
+              n.respawnTimer = 0;
+              logEvent(`[NODE] ${n.displayName} respawned!`, 'info');
+            }
+          }
+        }
+
+        if (!player.dead) {
+          if (keys.has('KeyQ')) player.yaw += 2.1 * dt;
+          if (keys.has('KeyR')) player.yaw -= 2.1 * dt;
+
+          let moveF = 0, moveR = 0;
+          if (keys.has('KeyW') || keys.has('ArrowUp')) moveF += 1;
+          if (keys.has('KeyS') || keys.has('ArrowDown')) moveF -= 1;
+          if (keys.has('KeyD') || keys.has('ArrowRight')) moveR += 1;
+          if (keys.has('KeyA') || keys.has('ArrowLeft')) moveR -= 1;
+
+          const sprinting = (keys.has('ShiftLeft') || keys.has('ShiftRight')) && (moveF !== 0 || moveR !== 0) && player.stamina > 1;
+          const speed = sprinting ? 6.5 : 3.6;
+
+          if (moveF !== 0 || moveR !== 0) {
+            const len = Math.hypot(moveF, moveR);
+            moveF /= len; moveR /= len;
+            const fx = Math.sin(player.yaw), fz = Math.cos(player.yaw);
+            const rx = -fz, rz = fx;
+            player.x = Math.max(-16, Math.min(16, player.x + (fx * moveF + rx * moveR) * speed * dt));
+            player.z = Math.max(-10, Math.min(16, player.z + (fz * moveF + rz * moveR) * speed * dt));
+            if (sprinting) player.stamina = Math.max(0, player.stamina - 22 * dt);
+          }
+
+          if (keys.has('Space') && player.y <= 0.001) player.vy = 5.4;
+          player.vy -= 14 * dt;
+          player.y += player.vy * dt;
+          if (player.y < 0) { player.y = 0; player.vy = 0; }
+
+          survivalAccum += dt;
+          if (survivalAccum >= 1.0) {
+            survivalAccum -= 1.0;
+            player.hunger = Math.max(0, player.hunger - 0.7);
+            player.hydration = Math.max(0, player.hydration - 1.0);
+            if (!sprinting) player.stamina = Math.min(100, player.stamina + 14);
+
+            const inRad = Math.hypot(player.x - ANOMALY.x, player.z - ANOMALY.z) <= ANOMALY.r;
+            const shielded = isPlayerShielded();
+            player.radiation = (inRad && !shielded)
+              ? Math.min(100, player.radiation + 12)
+              : Math.max(0, player.radiation - (shielded ? 3.5 : 1.5));
+
+            let dmg = 0;
+            if (player.hunger <= 0) dmg += 4;
+            if (player.hydration <= 0) dmg += 4;
+            if (player.radiation >= 75) dmg += 5;
+            if (dmg > 0) {
+              player.hp = Math.max(0, player.hp - dmg);
+              if (player.hp <= 0) {
+                player.dead = true;
+                document.getElementById('deadOverlay').classList.remove('hidden');
+                logEvent('[DEATH] Survivor eliminated by environment', 'err');
+              }
+            }
+          }
+
+          // Infected AI (Patrol -> Chase -> Attack)
+          for (const en of enemies) {
+            if (en.state === 'Dead') continue;
+            const dx = player.x - en.x;
+            const dz = player.z - en.z;
+            const dist = Math.hypot(dx, dz);
+
+            if (dist <= 1.9) {
+              en.state = 'Attack';
+              if (simTime - en.lastAtk >= 1.4) {
+                en.lastAtk = simTime;
+                player.hp = Math.max(0, player.hp - 12);
+                logEvent(`[AI] ${en.name} hit you for 12 dmg!`, 'err');
+                showToast(`${en.name} attacked! (-12 HP)`, false);
+                if (player.hp <= 0) {
+                  player.dead = true;
+                  document.getElementById('deadOverlay').classList.remove('hidden');
+                  logEvent(`[DEATH] Eliminated by ${en.name}`, 'err');
+                }
+              }
+            } else if (dist <= 8.5 || en.hp < en.maxHp) {
+              en.state = 'Chase';
+              const spd = 2.05;
+              en.x += (dx / (dist || 1)) * spd * dt;
+              en.z += (dz / (dist || 1)) * spd * dt;
+            } else {
+              en.state = 'Patrol';
+              en.phase += dt * 0.65;
+              const tx = en.homeX + Math.cos(en.phase) * 2.2;
+              const tz = en.homeZ + Math.sin(en.phase) * 2.2;
+              en.x += (tx - en.x) * Math.min(1, dt * 1.6);
+              en.z += (tz - en.z) * Math.min(1, dt * 1.6);
+            }
+          }
+        }
+
+        currentTarget = findTarget();
+        syncHud();
+        render();
+        requestAnimationFrame(step);
+      }
+
+      // Input handlers
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+        keys.add(e.code);
+        if (e.code === 'KeyE' && !e.repeat) tryInteract();
+        if (e.code === 'KeyG' && !e.repeat) fireWeapon();
+        if (e.code === 'KeyT' && !e.repeat) reloadWeapon();
+        if (e.code === 'KeyB' && !e.repeat) { buildMode = !buildMode; syncHud(); }
+        if (e.code === 'KeyZ' && buildMode) { selectedPiece = 'floor'; syncHud(); }
+        if (e.code === 'KeyX' && buildMode) { selectedPiece = 'wall'; syncHud(); }
+        if (e.code === 'KeyC' && buildMode) { selectedPiece = 'shield'; syncHud(); }
+        if (e.code === 'KeyF' && !e.repeat && buildMode) placeBuildPiece();
+        if (e.code === 'Digit1') consume('food');
+        if (e.code === 'Digit2') consume('water');
+        if (e.code === 'Digit3') consume('antirad');
+      });
+      window.addEventListener('keyup', (e) => keys.delete(e.code));
+
+      canvas.addEventListener('mousedown', (e) => {
+        dragging = true;
+        dragMoved = false;
+        lastMouseX = e.clientX;
+        canvas.focus();
+      });
+      window.addEventListener('mouseup', () => {
+        if (dragging && !dragMoved) {
+          if (buildMode) placeBuildPiece();
+          else fireWeapon();
+        }
+        dragging = false;
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!dragging || player.dead) return;
+        const dx = e.clientX - lastMouseX;
+        if (Math.abs(dx) > 3) dragMoved = true;
+        lastMouseX = e.clientX;
+        player.yaw -= dx * 0.008;
+      });
+
+      document.getElementById('stormBtn').addEventListener('click', () => {
+        stormActive = !stormActive;
+        stormTimer = 0;
+        logEvent(stormActive ? '[CALAMITY] Radiation Storm triggered!' : '[CALAMITY] Storm cleared.', stormActive ? 'warn' : 'ok');
+        showToast(stormActive ? 'RADIATION STORM active!' : 'Storm cleared.', !stormActive);
+        syncHud();
+      });
+      document.getElementById('saveBtn').addEventListener('click', saveGame);
+      document.getElementById('loadBtn').addEventListener('click', loadGame);
+      document.getElementById('buildToggleBtn').addEventListener('click', () => { buildMode = !buildMode; syncHud(); });
+      document.getElementById('placeBtn').addEventListener('click', placeBuildPiece);
+      for (const btn of document.querySelectorAll('.pieceBtn')) {
+        btn.addEventListener('click', () => { selectedPiece = btn.dataset.piece; syncHud(); });
+      }
+      document.getElementById('promptBtn').addEventListener('click', tryInteract);
+      document.getElementById('useFood').addEventListener('click', () => consume('food'));
+      document.getElementById('useWater').addEventListener('click', () => consume('water'));
+      document.getElementById('useRad').addEventListener('click', () => consume('antirad'));
+      document.getElementById('resetBtn').addEventListener('click', initWorld);
+      document.getElementById('respawnBtn').addEventListener('click', initWorld);
+
+      initWorld();
+      requestAnimationFrame(step);
+    })();
+  </script>
+</body>
+</html>
