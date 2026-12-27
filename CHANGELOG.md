@@ -74,3 +74,8 @@ All notable changes merged into `main` on [ShrawanKumarJi/FourthCalamity](https:
   - Added **Settlement Power Grid** (`+6 kW` baseline, `+10 kW` **Solar Panel `[V]`**, `-4 kW` **Shield**, `-3 kW` **Auto-Turret `[Y]`**, `-2 kW` **Hydroponics Pod `[H]`**) with brownout gating (`is_point_shielded` & automation pause when load exceeds production)
   - Added **4 GDD Factions** (`[J]` cycle) with live perks (**Vanguard** `+5 Dmg`, **Genesis** `-30% RAD`, **Outlanders** `+1 Scrap`, **Ascended** `+25% XP`)
   - Added **Main Story Progression** (`Prologue → Ch 4`, `+40 XP` per milestone) and **Survivor Rank** HUD readout persisted in local JSON **`save v2`** (backward-compatible with `v1`)
+- **PR #20 (Phase 20 UE 5.5 C++ Parity — Power Grid, Factions & Story Progression):**
+  - Added **`UFCPowerGridComponent`** (`Building/FCPowerGridComponent.h/.cpp`): server-authoritative replicated `+6 kW` baseline, `+10 kW` Solar, `-4 kW` Shield, `-3 kW` Turret, `-2 kW` Hydroponics, `OnPowerGridChanged` delegate
+  - Added **`UFCFactionComponent`** (`World/FCFactionComponent.h/.cpp`): `EFCFaction` (4 GDD factions), validated `Server_SelectFaction` RPC, active perk getters (`+5.0f` dmg, `0.7f` RAD, `+1` scrap, `1.25f` XP)
+  - Added **`UFCStoryProgressionComponent`** (`World/FCStoryProgressionComponent.h/.cpp`): `Prologue → Ch 6`, `EFCEndingChoice` (3 endings), validated `Server_ChooseEnding` RPC (`+250` base XP on first choice), `GetSurvivorRank()` (`Survivor → Architect`)
+  - Added `"World/"` to local `#include` validation in `.github/workflows/ci.yml` (`55` total C++ files)

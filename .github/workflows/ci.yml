@@ -41,7 +41,7 @@ jobs:
               for inc in re.findall(r'#include\s+"([^"]+)"', text):
                   if inc.endswith(".generated.h"):
                       continue
-                  if inc.startswith(("Core/", "Characters/", "Interaction/", "Survival/", "Gathering/", "Inventory/", "Crafting/", "Building/", "Combat/", "AI/", "Multiplayer/", "Calamity/")) or inc == "FourthCalamity.h":
+                  if inc.startswith(("Core/", "Characters/", "Interaction/", "Survival/", "Gathering/", "Inventory/", "Crafting/", "Building/", "Combat/", "AI/", "Multiplayer/", "Calamity/", "World/")) or inc == "FourthCalamity.h":
                       if not os.path.exists(os.path.join(root, inc)):
                           errors.append(f"{rel}: missing local include {inc}")
               if path.endswith(".h") and re.search(r'\b(UCLASS|UINTERFACE|USTRUCT)\b', text):
