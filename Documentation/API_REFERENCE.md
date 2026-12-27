@@ -6,6 +6,8 @@ Base URL (local Docker): `http://localhost:3000/api`
 | :--- | :--- | :--- |
 | `GET` | `/health` | Liveness + PostgreSQL & Redis status |
 | `POST` | `/auth/dev-login` | Dev/prototype login (disabled when `NODE_ENV=production`) |
+| `GET` | `/auth/session` | Verify Bearer session token against Redis (`401` if invalid/expired) |
+| `POST` | `/auth/logout` | Revoke Bearer session token in Redis |
 | `POST` | `/characters` | Create persistent character |
 | `GET` | `/characters/:id` | Fetch character transform, progression, and survival vitals |
 | `PATCH` | `/characters/:id/state` | Persist validated transform, region, and vitals snapshot |

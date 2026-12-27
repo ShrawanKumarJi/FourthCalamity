@@ -23,6 +23,23 @@ describe('Backend Live Integration (PostgreSQL + Redis)', { skip: !runIntegratio
     assert.ok(login.account.id);
     assert.ok(login.sessionToken);
 
+    const sessRes = await fetch(`${baseUrl}/auth/session`, {
+      headers: { authorization: `Bearer ${login.sessionToken}` },
+    });
+    assert.equal(sessRes.status, 200);
+    const sess = (await sessRes.json()) as { accountId: string };
+    assert.equal(sess.accountId, login.account.id);
+
+    const logoutRes = await fetch(`${baseUrl}/auth/logout`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${login.sessionToken}` },
+    });
+    assert.equal(logoutRes.status, 201);
+    const afterLogout = await fetch(`${baseUrl}/auth/session`, {
+      headers: { authorization: `Bearer ${login.sessionToken}` },
+    });
+    assert.equal(afterLogout.status, 401);
+
     const charRes = await fetch(`${baseUrl}/characters`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

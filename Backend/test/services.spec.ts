@@ -44,6 +44,24 @@ describe('AuthService', () => {
       process.env.NODE_ENV = prevEnv;
     }
   });
+
+  it('verifies and revokes Redis-backed session tokens', async () => {
+    const store = new Map<string, unknown>([
+      ['session:tok-ok', { accountId: 'acc-1', providerId: 'eos:user-1' }],
+    ]);
+    const redis = {
+      getJson: async (k: string) => store.get(k) ?? null,
+      deleteKey: async (k: string) => (store.delete(k) ? 1 : 0),
+    } as unknown as RedisService;
+
+    const service = new AuthService({} as DatabaseService, redis);
+    const verified = await service.verifySession('tok-ok');
+    assert.equal(verified.accountId, 'acc-1');
+
+    const out = await service.logout('tok-ok');
+    assert.equal(out.revoked, true);
+    await assert.rejects(() => service.verifySession('tok-ok'));
+  });
 });
 
 describe('InventoryService', () => {
