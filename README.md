@@ -2,16 +2,16 @@
 
 > Persistent-world, third-person sci-fi survival MMO built with **Unreal Engine 5.5** (C++ & Blueprints), a **TypeScript/NestJS + PostgreSQL 16 + Redis 7** backend, an offline **3D browser prototype & Admin Dashboard**, and a **low-spec Godot 4** starter client.
 
-## What's Inside (Merged on `main` via PRs #1–#6)
+## What's Inside (Merged on `main` via PRs #1–#8 · see [CHANGELOG.md](CHANGELOG.md))
 
 | Component | Path | Status |
 | :--- | :--- | :--- |
 | **UE 5.5 C++ Project** | `FourthCalamity.uproject`, `Source/FourthCalamity/`, `Config/` | **49 C++ files** (static checks passing in CI; compile on UE 5.5 Windows PC) |
 | **Backend Persistence API** | `Backend/` | **31 REST endpoints**, 4 SQL migrations (`001`–`004`), Docker Compose, `8/8` unit tests + live Postgres/Redis integration tests **green** |
-| **GitHub Actions CI** | `.github/workflows/ci.yml` | Automated UE 5.5 static checks + Backend build/unit/integration tests on every push/PR |
+| **GitHub Actions CI** | `.github/workflows/ci.yml` | Automated UE 5.5 + Godot 4 static checks + Backend build/unit/integration tests on every push/PR |
 | **Offline 3D Prototype** | `Prototype/index.html` | Zero-dependency, playable right now on any laptop (survival, gathering, crafting, 2m grid building, Calamity Shield, Radiation Storms, `Infected` AI, Save/Load, optional Live API sync) |
 | **World Ops Admin Dashboard** | `Prototype/admin.html` | Live KPI telemetry, Redis shard directory, Calamity event triggers, immutable ledger (with Demo Mode) |
-| **Low-Spec Godot 4 Client** | `Clients/Godot4/` | OpenGL 3 Compatibility starter (`~100 MB` engine) for **4 GB RAM / 1 GB VRAM** laptops |
+| **Low-Spec Godot 4 Client** | `Clients/Godot4/` | OpenGL 3 Compatibility **vertical slice** (`~100 MB` engine) for **4 GB RAM / 1 GB VRAM** laptops |
 | **Docs & AI Agent Specs** | `Documentation/`, `.agent/` | Full GDD, story, world design, API reference, dedicated server guide, 5 rules & 11 agent role files |
 | **Packaging & QA** | `Build/`, `Tests/` | Windows client, dedicated server, 2-client test PowerShell scripts + Phase 1 QA matrix |
 

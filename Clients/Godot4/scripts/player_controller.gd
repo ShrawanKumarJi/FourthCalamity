@@ -17,6 +17,7 @@ extends CharacterBody3D
 @onready var survival: SurvivalSystem = $SurvivalSystem
 @onready var inventory: InventoryAndCrafting = $InventoryAndCrafting
 @onready var building: BuildingSystem = $"../BuildingSystem"
+@onready var backend: BackendClient = $"../BackendClient"
 @onready var prompt_label: Label = $"../HUD/PromptLabel"
 @onready var stats_label: Label = $"../HUD/StatsLabel"
 
@@ -34,6 +35,7 @@ func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	survival.stats_changed.connect(_on_stats_changed)
 	inventory.inventory_changed.connect(_on_inventory_changed)
+	backend.api_response.connect(_on_backend_response)
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if enemy.has_signal("killed"):
 			enemy.killed.connect(func(item_id: String, qty: int) -> void:
@@ -79,6 +81,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			building.selected_piece = "floor"
 		elif event.physical_keycode == KEY_X and building.build_mode:
 			building.selected_piece = "wall"
+		elif event.physical_keycode == KEY_O:
+			_sync_to_backend()
 		_refresh_hud()
 
 func _physics_process(delta: float) -> void:
@@ -153,9 +157,27 @@ func _on_stats_changed(_hp: float, _s: float, _hun: float, _hyd: float, _rad: fl
 func _on_inventory_changed(_items: Dictionary) -> void:
 	_refresh_hud()
 
+func _sync_to_backend() -> void:
+	if backend.account_id.is_empty():
+		backend.dev_login("godot-lowspec-user")
+	elif backend.character_id.is_empty():
+		backend.create_character("AshlandsNomad", "ashlands")
+	else:
+		backend.save_character_state(global_position, survival)
+
+func _on_backend_response(endpoint: String, ok: bool, _data: Variant) -> void:
+	if ok and endpoint == "/auth/dev-login":
+		backend.create_character("AshlandsNomad", "ashlands")
+	elif ok and endpoint == "/characters":
+		backend.save_character_state(global_position, survival)
+	_api_status = "API:OK" if ok else "API:ERR"
+	_refresh_hud()
+
+var _api_status: String = "Offline"
+
 func _refresh_hud() -> void:
 	var state_tag := "SHIELDED" if survival.is_shielded else ("STORM" if _storm_active else "Calm")
-	stats_label.text = "HP %.0f | HUN %.0f | HYD %.0f | RAD %.0f | Scrap %d | Shield %d | Ammo %d/%d | %s" % [
+	stats_label.text = "HP %.0f | HUN %.0f | HYD %.0f | RAD %.0f | Scrap %d | Shield %d | Ammo %d/%d | %s | %s" % [
 		survival.health,
 		survival.hunger,
 		survival.hydration,
@@ -165,4 +187,5 @@ func _refresh_hud() -> void:
 		_ammo,
 		mag_size,
 		state_tag,
+		_api_status,
 	]
