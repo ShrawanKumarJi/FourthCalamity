@@ -80,6 +80,19 @@ jobs:
               for p in re.findall(r'res://([^"]+)', text):
                   if not os.path.exists(os.path.join(base, p)):
                       errors.append(f"{fn}: missing res://{p}")
+          scene = open(os.path.join(base, "scenes/main.tscn"), encoding="utf-8").read()
+          ext_defs = set(re.findall(r'\[ext_resource [^\]]*id="([^"]+)"', scene))
+          sub_defs = set(re.findall(r'\[sub_resource [^\]]*id="([^"]+)"', scene))
+          for ref in re.findall(r'ExtResource\("([^"]+)"\)', scene):
+              if ref not in ext_defs:
+                  errors.append(f"main.tscn: undefined ExtResource {ref}")
+          for ref in re.findall(r'SubResource\("([^"]+)"\)', scene):
+              if ref not in sub_defs:
+                  errors.append(f"main.tscn: undefined SubResource {ref}")
+          m = re.search(r'load_steps=(\d+)', scene)
+          expected_steps = len(ext_defs) + len(sub_defs) + 1
+          if not m or int(m.group(1)) != expected_steps:
+              errors.append(f"main.tscn: load_steps={m.group(1) if m else None}, expected {expected_steps}")
           for fn in sorted(os.listdir(os.path.join(base, "scripts"))):
               if not fn.endswith(".gd"): continue
               txt = open(os.path.join(base, "scripts", fn), encoding="utf-8").read()
@@ -90,7 +103,7 @@ jobs:
           if errors:
               for e in errors: print("ERROR:", e)
               sys.exit(1)
-          print("Godot 4 static checks PASSED.")
+          print(f"Godot 4 static checks PASSED (load_steps={expected_steps}).")
           EOF
 
   backend-ci:

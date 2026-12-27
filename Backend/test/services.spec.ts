@@ -335,3 +335,29 @@ describe('security-config & SessionGuard', () => {
     }
   });
 });
+
+import { FixedWindowRateLimiter } from '../src/common/rate-limiter.middleware';
+import { resolveRequestId } from '../src/common/request-logger.middleware';
+
+describe('RateLimiter & RequestLogger', () => {
+  it('throttles requests past window limit and resets after window expires', () => {
+    const limiter = new FixedWindowRateLimiter(10_000, 2);
+    assert.equal(limiter.check('1.2.3.4', 1000).allowed, true);
+    assert.equal(limiter.check('1.2.3.4', 1100).remaining, 0);
+    const blocked = limiter.check('1.2.3.4', 1200);
+    assert.equal(blocked.allowed, false);
+    assert.ok(blocked.retryAfterSeconds >= 1);
+
+    // Different IP is unaffected
+    assert.equal(limiter.check('5.6.7.8', 1200).allowed, true);
+
+    // Original IP resets after window expires
+    assert.equal(limiter.check('1.2.3.4', 12_000).allowed, true);
+  });
+
+  it('preserves safe X-Request-Id headers and replaces unsafe ones', () => {
+    assert.equal(resolveRequestId('req-abc_123.ok'), 'req-abc_123.ok');
+    const generated = resolveRequestId('bad header with spaces\n\r');
+    assert.match(generated, /^[0-9a-f-]{36}$/);
+  });
+});

@@ -45,8 +45,11 @@ Global `SessionGuard` protects routes based on `AUTH_ENFORCEMENT` (always forced
 | `AUTH_ENFORCEMENT` | `optional` (`strict` in prod) | `strict` requires valid credentials on all non-`@Public()` routes. In `optional` mode, supplied invalid credentials still return `401`. |
 | `BACKEND_SERVER_KEY` | _(unset)_ | Dedicated server / World Ops credential passed via `X-Server-Key` (compared with `crypto.timingSafeEqual`). Required for `/admin/overview`, `/shards/heartbeat`, and `/transfers/*` in `strict` mode. |
 | `CORS_ALLOWED_ORIGINS` | local dev allowlist | Comma-separated origin allowlist. Defaults to `localhost` / `127.0.0.1` / `file://` (`null`) in dev, and `false` (disabled) in `production`. |
+| `RATE_LIMIT_WINDOW_MS` | `60000` | Fixed-window rate limit duration in milliseconds (skips `/api/health`). |
+| `RATE_LIMIT_MAX_REQUESTS` | `120` | Max requests per IP per window (`429 Too Many Requests` + `Retry-After` when exceeded). |
 
 - **Public (`@Public()`):** `GET /health`, `POST /auth/dev-login` (disabled in production), `GET /auth/session`, `POST /auth/logout`, `GET /shards`, `GET /crafting/recipes`, `GET /research/catalog`, `GET /territories`, `GET /world-events`, `GET /factions`.
 - **Server-Key Only (`@RequireServerKey()`):** `GET /admin/overview`, `POST /shards/heartbeat`, `POST /transfers/prepare`, `POST /transfers/claim` (player Bearer tokens receive `403`).
 - **Protected (Bearer Session OR `X-Server-Key`):** All remaining character, inventory, crafting, trade, settlement, faction mutation, territory claim, research discovery, and world event mutation endpoints.
-- **Response headers:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`.
+- **Response headers:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `X-Request-Id`, `X-RateLimit-Limit`, `X-RateLimit-Remaining` (plus `Retry-After` on `429`).
+- **Observability:** Structured JSON request logs with sanitized `X-Request-Id` propagation (skips noisy healthy `/api/health` polls).
