@@ -39,7 +39,10 @@ public class FourthCalamity : ModuleRules
 				"CommonUI",
 				"ReplicationGraph",
 				"OnlineSubsystem",
-				"OnlineSubsystemUtils"
+				"OnlineSubsystemUtils",
+				"HTTP",
+				"Json",
+				"JsonUtilities"
 			}
 		);
 
