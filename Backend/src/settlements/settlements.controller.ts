@@ -31,6 +31,10 @@ class AddStructureDto {
   @IsOptional()
   @IsObject()
   structureData?: Record<string, unknown>;
+
+  @IsOptional()
+  @IsUUID()
+  actorCharacterId?: string;
 }
 
 class GrantPermissionDto {
@@ -54,6 +58,11 @@ export class SettlementsController {
     );
   }
 
+  @Get(':id/structures')
+  listStructures(@Param('id', ParseUUIDPipe) settlementId: string) {
+    return this.settlementsService.listStructures(settlementId);
+  }
+
   @Post(':id/structures')
   addStructure(
     @Param('id', ParseUUIDPipe) settlementId: string,
@@ -65,6 +74,7 @@ export class SettlementsController {
       dto.transform,
       dto.health,
       dto.structureData,
+      dto.actorCharacterId,
     );
   }
 

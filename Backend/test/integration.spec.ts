@@ -213,8 +213,57 @@ describe('Backend Live Integration (PostgreSQL + Redis)', { skip: !runIntegratio
       }),
     });
     assert.equal(evtRes.status, 201);
+    const createdEvent = (await evtRes.json()) as { id: string };
+
+    const endEvtRes = await fetch(`${baseUrl}/world-events/${createdEvent.id}/end`, { method: 'POST' });
+    assert.equal(endEvtRes.status, 201);
+    const endedEvent = (await endEvtRes.json()) as { ended_at: string | null };
+    assert.ok(endedEvent.ended_at);
 
     const events = (await (await fetch(`${baseUrl}/world-events?regionId=ashlands`)).json()) as Array<{ event_type: string }>;
     assert.ok(events.some((e) => e.event_type === 'radiation_storm'));
+
+    // GET factions with member_count
+    const factions = (await (await fetch(`${baseUrl}/factions`)).json()) as Array<{ id: string; member_count: number }>;
+    const foundFaction = factions.find((f) => f.id === faction.id);
+    assert.ok(foundFaction && foundFaction.member_count === 2);
+
+    // GET settlement structures + builder permission check (member rejected 403, builder allowed 201)
+    const structuresList = (await (await fetch(`${baseUrl}/settlements/${settlement.id}/structures`)).json()) as Array<{ structure_type: string }>;
+    assert.equal(structuresList.length, 1);
+
+    await fetch(`${baseUrl}/settlements/${settlement.id}/permissions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ characterId: char2.id, role: 'member' }),
+    });
+    const deniedBuild = await fetch(`${baseUrl}/settlements/${settlement.id}/structures`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        structureType: 'wall_metal',
+        transform: { x: 2, y: 0, z: 0, yaw: 0 },
+        health: 300,
+        actorCharacterId: char2.id,
+      }),
+    });
+    assert.equal(deniedBuild.status, 403);
+
+    await fetch(`${baseUrl}/settlements/${settlement.id}/permissions`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ characterId: char2.id, role: 'builder' }),
+    });
+    const allowedBuild = await fetch(`${baseUrl}/settlements/${settlement.id}/structures`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        structureType: 'wall_metal',
+        transform: { x: 2, y: 0, z: 0, yaw: 0 },
+        health: 300,
+        actorCharacterId: char2.id,
+      }),
+    });
+    assert.equal(allowedBuild.status, 201);
   });
 });

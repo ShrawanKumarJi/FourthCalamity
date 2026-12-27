@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { DatabaseService } from '../persistence/database.service';
 
@@ -46,14 +46,39 @@ export class SettlementsService {
     return result.rows;
   }
 
+  async listStructures(settlementId: string) {
+    const result = await this.db.query(
+      `SELECT id, settlement_id, structure_type, transform, health, structure_data
+       FROM settlement_structures
+       WHERE settlement_id = $1
+       ORDER BY id ASC`,
+      [settlementId],
+    );
+    return result.rows;
+  }
+
   async addStructure(
     settlementId: string,
     structureType: string,
     transform: Record<string, unknown>,
     health: number,
     structureData: Record<string, unknown> = {},
+    actorCharacterId?: string,
   ) {
     return this.db.withTransaction(async (client) => {
+      if (actorCharacterId) {
+        const perm = await client.query<{ role: string }>(
+          `SELECT role FROM settlement_permissions WHERE settlement_id = $1 AND character_id = $2`,
+          [settlementId, actorCharacterId],
+        );
+        const role = perm.rows[0]?.role;
+        if (role !== 'owner' && role !== 'builder') {
+          throw new ForbiddenException(
+            `Character '${actorCharacterId}' lacks build permission for settlement '${settlementId}'.`,
+          );
+        }
+      }
+
       const result = await client.query(
         `INSERT INTO settlement_structures (id, settlement_id, structure_type, transform, health, structure_data)
          VALUES ($1, $2, $3, $4::jsonb, $5, $6::jsonb)
