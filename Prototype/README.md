@@ -19,7 +19,7 @@ Double-click `index.html` in Chrome, Edge, or Firefox (no server or internet req
 | **Save / Load** | Persist world state (`v2`: vitals, structures, XP, discovered logs, storm) in `localStorage` |
 | **API: Offline / LIVE** | Optional sync to `http://localhost:3000/api` (dev-login, Bearer auth, vitals `PATCH`, storm `world-events`, discovery unlocks) |
 
-## World Features (`Phase 13–14`)
+## World Features (`Phase 13–17`)
 - **Living Settlements Power Grid**: Shelter Zero provides **`+6 kW`** baseline; each **Solar Panel** adds **`+10 kW`**. **Calamity Shields** (`-4 kW`), **Auto-Turrets** (`-3 kW`, `9.5 m` auto-fire), and **Hydroponics Pods** (`-2 kW`, `+1 Ration / 25 s`) run only while grid power balance is `>= 0` (brownout pauses automation & shields until you add Solar!).
 - **Tactical Ashlands Radar Minimap** (bottom-right of canvas): tracks player cone, resources, **gold pulsing Discovery Beacons**, `Infected` enemies, Crimson Anomaly, placed walls/floors, solar panels, turrets, hydroponics, and Calamity Shield rings.
 - **Enemies & World Boss (`Phase 15`)**:
@@ -31,6 +31,10 @@ Double-click `index.html` in Chrome, Edge, or Firefox (no server or internet req
   - Choose one of the 4 GDD factions (**The Vanguard** `+5 dmg`, **Genesis Collective** `-30% RAD`, **The Outlanders** `+1 Scrap / harvest`, **The Ascended** `+25% XP`).
   - Press `[E]` at **Rust Relay** (Ashlands) or **Metro Relay** (Broken Metro) to claim strategic territory (`+100 XP` first capture, color-coded flag & radar triangle).
   - Enter the glowing **`METRO PORTAL`** at `(-9.5, 4.2)` to descend into **Broken Metro (Underground)** — sheltered from surface Radiation Storms, stocked with high-yield **`+4` Scrap** nodes & `2` fast `Metro Stalkers`, with a **`SURFACE LIFT`** portal back to Shelter Zero.
+- **Main Story Mission Tracker & The Convergence Finale (`Phase 17`)**:
+  - Tracks all 7 GDD chapters (**Prologue → Chapter 6**, `+40 XP` per milestone) inside the **Main Story Progression** panel.
+  - Enter the **`CONVERGENCE RIFT`** at `(8.5, -6.5)` in Broken Metro to reach **The Convergence** (3rd region, guarded by the **Convergence Sentinel**, cosmic violet sky, `CONVERGENCE RADAR`, high-yield `Calamity Alloy` & `Convergence Injector` caches, and a **`METRO LIFT`** return portal).
+  - Interact with the pulsing **`SILENT CORE NEXUS`** (`[E]`) to trigger the **3-Ending Finale Modal**: **Preserve Humanity** (Vanguard), **Adapt Biology** (Genesis), or **Cooperate** (Ascended) — awarding **`+250 XP`**, completing Chapter 6, and persisting in Save/Load v2 (with **Continue Exploring** or **Play Again**).
 - **Research & Lore Codex**: 4 unlockable Ashlands logs matching `Backend/migrations/004_research_and_territory.sql` (`log_shelter_zero`, `signal_broken_metro`, `sample_crimson_basin`, `bp_calamity_shield`) driving **Survivor Rank** (`Survivor` → `Settler` → `Engineer` → `Pioneer` → `Architect`).
 
 ## World Ops & Admin Dashboard (`admin.html`)

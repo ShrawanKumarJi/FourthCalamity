@@ -22,7 +22,7 @@
     .items-center { align-items: center; } .justify-between { justify-content: space-between; } .justify-center { justify-content: center; }
     .gap-1\.5 { gap: 6px; } .gap-2 { gap: 8px; } .gap-3 { gap: 12px; }
     .grid { display: grid; } .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); } .grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .col-span-2 { grid-column: span 2; }
-    @media (min-width: 1024px) { .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (min-width: 1024px) { .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
     .relative { position: relative; } .absolute { position: absolute; } .inset-0 { inset: 0; }
     .top-3 { top: 12px; } .top-12 { top: 48px; } .left-3 { left: 12px; } .right-3 { right: 12px; } .bottom-4 { bottom: 16px; } .bottom-16 { bottom: 64px; }
     .left-1\/2 { left: 50%; } .top-1\/2 { top: 50%; } .-translate-x-1\/2 { transform: translateX(-50%); } .-translate-y-1\/2 { transform: translateY(-50%); }
@@ -143,6 +143,32 @@
         <p class="text-xs text-slate-300">Environmental exposure or starvation depleted Health.</p>
         <button id="respawnBtn" class="px-4 py-2 rounded-md bg-rose-500 hover:bg-rose-400 text-white text-xs font-semibold cursor-pointer">Respawn at Shelter Zero</button>
       </div>
+
+      <!-- Chapter 6: 3-Ending Convergence Finale Overlay -->
+      <div id="endingOverlay" class="hidden absolute inset-0 bg-black/75 flex flex-col items-center justify-center gap-3 p-4 text-slate-100">
+        <div id="endingHeader" class="text-lg font-bold" style="color:#f5d0fe;">CHAPTER 6 — THE SILENT CORE NEXUS</div>
+        <p id="endingPrompt" class="text-xs text-slate-300" style="max-width:520px; text-align:center; margin:0; line-height:1.45;">
+          The planetary intelligence pulses beneath the glass floor. Choose humanity&apos;s path through the Fourth Calamity:
+        </p>
+        <div id="endingChoices" class="grid grid-cols-1 lg:grid-cols-3 gap-2 w-full" style="max-width:640px;">
+          <button data-ending="preserve" class="endChoiceBtn p-2.5 rounded border border-white/20 bg-[var(--card)] text-left cursor-pointer text-xs space-y-1">
+            <div class="font-semibold text-rose-400">Preserve Humanity</div>
+            <div class="text-slate-300">Technology · Containment (Vanguard)</div>
+          </button>
+          <button data-ending="adapt" class="endChoiceBtn p-2.5 rounded border border-white/20 bg-[var(--card)] text-left cursor-pointer text-xs space-y-1">
+            <div class="font-semibold text-emerald-400">Adapt Biology</div>
+            <div class="text-slate-300">Evolution · Synthesis (Genesis)</div>
+          </button>
+          <button data-ending="cooperate" class="endChoiceBtn p-2.5 rounded border border-white/20 bg-[var(--card)] text-left cursor-pointer text-xs space-y-1">
+            <div class="font-semibold" style="color:#e879f9;">Cooperate</div>
+            <div class="text-slate-300">Symbiosis · Awakening (Ascended)</div>
+          </button>
+        </div>
+        <div class="flex gap-2">
+          <button id="endingCloseBtn" class="px-3 py-1.5 rounded border border-white/20 bg-white/10 text-xs cursor-pointer">Continue Exploring</button>
+          <button id="endingRestartBtn" class="hidden px-3 py-1.5 rounded bg-cyan-400 text-slate-950 font-semibold text-xs cursor-pointer">Play Again</button>
+        </div>
+      </div>
     </div>
 
     <!-- Bottom Controls: Inventory, Crafting, Log -->
@@ -230,6 +256,18 @@
         </span>
       </div>
       <div id="factionList" class="grid grid-cols-2 lg:grid-cols-4 gap-1.5"></div>
+    </div>
+
+    <!-- Main Story Mission Tracker (GDD Section 2: Prologue -> Chapter 6) -->
+    <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-2 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="font-semibold">Main Story Progression <span class="font-normal text-[var(--muted-foreground)]">(Prologue → Chapter 6 · +40 XP per milestone)</span></span>
+        <span class="font-mono text-[11px]">
+          Active: <strong id="storyObjective" class="text-cyan-200">Prologue: Harvest a resource node</strong> ·
+          Completed: <strong id="storyProgress" class="text-emerald-400">0</strong>/7
+        </span>
+      </div>
+      <div id="storyList" class="grid grid-cols-1 lg:grid-cols-4 gap-1.5"></div>
     </div>
   </div>
 
@@ -361,6 +399,34 @@
         { id: 'ascended', name: 'The Ascended', perk: '+25% XP Gain', color: '#e879f9' },
       ];
 
+      const STORY_CHAPTERS = [
+        { id: 'ch0', title: 'Prologue: Awakening', goal: 'Harvest a resource node', check: (s) => s.harvested >= 1 },
+        { id: 'ch1', title: 'Ch 1: The Broken World', goal: 'Scan a gold beacon', check: () => discoveredIds.length >= 1 },
+        { id: 'ch2', title: 'Ch 2: First Settlement', goal: 'Place 2 base structures', check: () => structures.length >= 2 },
+        { id: 'ch3', title: 'Ch 3: Lost Signals', goal: 'Unlock 2 lore logs', check: () => discoveredIds.length >= 2 },
+        { id: 'ch4', title: 'Ch 4: Infected Frontier', goal: 'Defeat 1 hostile', check: (s) => s.kills >= 1 },
+        { id: 'ch5', title: 'Ch 5: The Convergence', goal: 'Claim relay & enter Rift', check: (s) => Object.keys(claimedRelays).length >= 1 && s.visitedConvergence },
+        { id: 'ch6', title: 'Ch 6: The Truth', goal: 'Choose fate at Nexus', check: (s) => Boolean(s.endingId) },
+      ];
+
+      const STORY_ENDINGS = {
+        preserve: {
+          title: 'ENDING: PRESERVE HUMANITY',
+          text: 'Global Faraday containment locks the borehole signal silent. The storms fade over Shelter Zero—humanity survives on its own terms, guarding the sealed vault beneath the Earth.',
+          color: '#fb7185',
+        },
+        adapt: {
+          title: 'ENDING: ADAPT BIOLOGY',
+          text: 'Genesis bio-lattices weave human nerves with the mycelial network. Ashlands flora yields clean air and medicine—humanity crosses into a resilient new era beyond extinction.',
+          color: '#34d399',
+        },
+        cooperate: {
+          title: 'ENDING: COOPERATE WITH THE PLANET',
+          text: 'The Silent Core answers your open broadcast. Storms part in luminous rings across the Ashlands as humanity and the awakened planet begin building the Fifth Age together.',
+          color: '#e879f9',
+        },
+      };
+
       function getRankFromXp(val) {
         if (val >= 500) return 'Architect';
         if (val >= 320) return 'Pioneer';
@@ -383,6 +449,8 @@
       let playerFaction = 'vanguard';
       let claimedRelays = {};
       let lastFactionRendered = '';
+      let lastStoryRendered = -1;
+      let storyState = { harvested: 0, kills: 0, visitedConvergence: false, endingId: null, completed: [] };
       let ammo = MAG_SIZE;
       let tracer = null;
       let turretTracers = [];
@@ -406,6 +474,77 @@
         const gained = Math.round(amount * mult);
         xp += gained;
         return gained;
+      }
+
+      function evaluateStory() {
+        let changed = false;
+        for (const ch of STORY_CHAPTERS) {
+          if (!storyState.completed.includes(ch.id) && ch.check(storyState)) {
+            storyState.completed.push(ch.id);
+            changed = true;
+            if (ch.id !== 'ch6') {
+              const got = awardXp(40);
+              sfx.discovery();
+              logEvent(`[STORY] Completed ${ch.title} (+${got} XP)`, 'ok');
+              showToast(`Milestone: ${ch.title}!`);
+            }
+          }
+        }
+        if (changed) lastStoryRendered = -1;
+      }
+
+      function renderStoryUI() {
+        const list = document.getElementById('storyList');
+        list.innerHTML = '';
+        let activeGoal = 'All chapters complete!';
+        for (const ch of STORY_CHAPTERS) {
+          const done = storyState.completed.includes(ch.id);
+          if (!done && activeGoal === 'All chapters complete!') activeGoal = `${ch.title}: ${ch.goal}`;
+          const card = document.createElement('div');
+          card.className = 'p-2 rounded border';
+          card.style.background = done ? 'rgba(52,211,153,0.08)' : 'var(--background)';
+          card.style.borderColor = done ? 'rgba(52,211,153,0.6)' : 'var(--border)';
+          card.innerHTML = `<div class="font-semibold" style="color:${done ? '#6ee7b7' : '#e5e7eb'}">${done ? '✓ ' : ''}${ch.title}</div>` +
+            `<div class="text-[11px] text-[var(--muted-foreground)]">${ch.goal}</div>`;
+          list.appendChild(card);
+        }
+        document.getElementById('storyObjective').textContent = activeGoal;
+        document.getElementById('storyProgress').textContent = storyState.completed.length;
+      }
+
+      function openEndingModal() {
+        const ov = document.getElementById('endingOverlay');
+        ov.classList.remove('hidden');
+        if (storyState.endingId && STORY_ENDINGS[storyState.endingId]) {
+          const end = STORY_ENDINGS[storyState.endingId];
+          document.getElementById('endingHeader').textContent = end.title;
+          document.getElementById('endingHeader').style.color = end.color;
+          document.getElementById('endingPrompt').textContent = end.text;
+          document.getElementById('endingChoices').classList.add('hidden');
+          document.getElementById('endingRestartBtn').classList.remove('hidden');
+        } else {
+          document.getElementById('endingHeader').textContent = 'CHAPTER 6 — THE SILENT CORE NEXUS';
+          document.getElementById('endingHeader').style.color = '#f5d0fe';
+          document.getElementById('endingPrompt').textContent = "The planetary intelligence pulses beneath the glass floor. Choose humanity's path through the Fourth Calamity:";
+          document.getElementById('endingChoices').classList.remove('hidden');
+          document.getElementById('endingRestartBtn').classList.add('hidden');
+        }
+      }
+
+      function chooseEnding(endingId) {
+        const end = STORY_ENDINGS[endingId];
+        if (!end) return;
+        const first = !storyState.endingId;
+        storyState.endingId = endingId;
+        if (first) {
+          const got = awardXp(250);
+          logEvent(`[FINALE] ${end.title} (+${got} XP)`, 'ok');
+          showToast(`${end.title} (+${got} XP)`);
+        }
+        sfx.discovery();
+        evaluateStory();
+        openEndingModal();
+        syncHud();
       }
 
       function renderFactionUI() {
@@ -442,10 +581,14 @@
         player.vy = 0;
         turretTracers = [];
         currentTarget = null;
+        if (targetRegion === 'convergence') storyState.visitedConvergence = true;
         sfx.discovery();
-        const label = targetRegion === 'broken_metro' ? 'Broken Metro (Underground)' : 'The Ashlands (Surface)';
+        const label = targetRegion === 'convergence'
+          ? 'The Convergence (Endgame Rift)'
+          : (targetRegion === 'broken_metro' ? 'Broken Metro (Underground)' : 'The Ashlands (Surface)');
         logEvent(`[TRAVEL] Entered ${label}`, 'build');
         showToast(`Entered ${label}`);
+        evaluateStory();
         syncHud();
       }
 
@@ -523,6 +666,7 @@
 
       function handleEnemyDefeated(en, byLabel) {
         en.state = 'Dead';
+        storyState.kills += 1;
         if (en.kind === 'boss') {
           inv.scrap += 15;
           inv.core = (inv.core ?? 0) + 1;
@@ -541,6 +685,7 @@
           logEvent(`[LOOT] ${byLabel} defeated ${en.name} → +3 scrap`, 'ok');
           showToast(`Defeated ${en.name}! (+3 Scrap)`);
         }
+        evaluateStory();
       }
 
       function openLoreEntry(disc) {
@@ -600,9 +745,12 @@
         currentRegion = 'ashlands';
         claimedRelays = {};
         lastFactionRendered = '';
+        lastStoryRendered = -1;
+        storyState = { harvested: 0, kills: 0, visitedConvergence: false, endingId: null, completed: [] };
         stormActive = false;
         stormTimer = 0;
         document.getElementById('loreBox').classList.add('hidden');
+        document.getElementById('endingOverlay').classList.add('hidden');
         logEl.innerHTML = '';
 
         const ashlandsNodes = [
@@ -698,6 +846,12 @@
             x: -4.0, z: -7.0, w: 0.9, h: 1.0, color: '#e879f9',
             yieldAmt: 1, maxHarvests: 2, remaining: 2, respawnSec: 22, respawnTimer: 0,
           },
+          {
+            id: 'portal_to_convergence', kind: 'portal', targetRegion: 'convergence', spawnX: 0, spawnZ: 4.5,
+            label: 'Enter The Convergence Rift', shortLabel: 'CONVERGENCE RIFT',
+            x: 8.5, z: -6.5, w: 1.6, h: 2.6, color: '#e879f9',
+            singleUse: false, used: false, count: 0,
+          },
         ];
 
         const metroEnemies = [
@@ -705,21 +859,51 @@
           { id: 'm_stalker_2', kind: 'stalker', name: 'Metro Stalker #2', homeX: 4.8, homeZ: -5.2, x: 4.8, z: -5.2, hp: 60, maxHp: 60, state: 'Patrol', lastAtk: -10, phase: 2.8 },
         ];
 
+        const convergenceNodes = [
+          {
+            id: 'portal_conv_back', kind: 'portal', targetRegion: 'broken_metro', spawnX: 6.2, spawnZ: -5.0,
+            label: 'Return to Broken Metro', shortLabel: 'METRO LIFT',
+            x: 0, z: 6.2, w: 1.4, h: 2.4, color: '#06b6d4',
+            singleUse: false, used: false, count: 0,
+          },
+          {
+            id: 'silent_core_nexus', kind: 'nexus', label: 'Interface with Silent Core Nexus', shortLabel: 'SILENT CORE NEXUS',
+            x: 0, z: -6.8, w: 1.8, h: 3.1, color: '#f0abfc',
+            singleUse: false, used: false, count: 0,
+          },
+          {
+            id: 'conv_cache_1', kind: 'resource', resourceId: 'scrap', displayName: 'Calamity Alloy',
+            x: -5.5, z: -1.5, w: 1.2, h: 1.2, color: '#e879f9',
+            yieldAmt: 5, maxHarvests: 2, remaining: 2, respawnSec: 20, respawnTimer: 0,
+          },
+          {
+            id: 'conv_med_1', kind: 'resource', resourceId: 'antirad', displayName: 'Convergence Injector',
+            x: 5.5, z: -1.5, w: 0.9, h: 1.2, color: '#34d399',
+            yieldAmt: 2, maxHarvests: 2, remaining: 2, respawnSec: 20, respawnTimer: 0,
+          },
+        ];
+
+        const convergenceEnemies = [
+          { id: 'c_sentinel', kind: 'stalker', name: 'Convergence Sentinel', homeX: 0, homeZ: -2.2, x: 0, z: -2.2, hp: 90, maxHp: 90, state: 'Patrol', lastAtk: -10, phase: 0 },
+        ];
+
         regions = {
           ashlands: { nodes: ashlandsNodes, enemies },
           broken_metro: { nodes: metroNodes, enemies: metroEnemies },
+          convergence: { nodes: convergenceNodes, enemies: convergenceEnemies },
         };
         nodes = regions.ashlands.nodes;
         enemies = regions.ashlands.enemies;
 
         document.getElementById('deadOverlay').classList.add('hidden');
-        logEvent('[AUTH] Spawned at Shelter Zero (2 regions, 4 factions, 2 Territory Relays)');
+        logEvent('[AUTH] Spawned at Shelter Zero (3 regions, 7 story chapters, 3 endings)');
         syncHud();
       }
 
       function getPrompt(n) {
         if (n.kind === 'resource') return `Harvest ${n.displayName} (${n.remaining} left)`;
         if (n.kind === 'discovery') return `Scan ${n.label} (+${n.xp} XP)`;
+        if (n.kind === 'nexus') return storyState.endingId ? 'Review Chosen Ending' : n.label;
         if (n.kind === 'relay') {
           const owner = claimedRelays[n.zoneId];
           const fac = FACTIONS.find((f) => f.id === owner);
@@ -776,6 +960,7 @@
 
         if (target.kind === 'resource') {
           target.remaining -= 1;
+          storyState.harvested += 1;
           const bonusScrap = (target.resourceId === 'scrap' && playerFaction === 'outlanders') ? 1 : 0;
           const totalYield = target.yieldAmt + bonusScrap;
           inv[target.resourceId] += totalYield;
@@ -784,6 +969,10 @@
             target.respawnTimer = target.respawnSec;
             logEvent(`[NODE] ${target.displayName} depleted; respawn in ${target.respawnSec}s`, 'warn');
           }
+        } else if (target.kind === 'nexus') {
+          sfx.discovery();
+          openEndingModal();
+          return;
         } else if (target.kind === 'discovery') {
           target.count += 1;
           target.used = true;
@@ -830,6 +1019,7 @@
           }
         }
         showToast(`Activated: ${actionPrompt}`, true);
+        evaluateStory();
         syncHud();
       }
 
@@ -893,6 +1083,7 @@
         sfx.build();
         logEvent(`[BUILD] Placed ${ghost.type} at (${ghost.gx}, ${ghost.gz})`, 'build');
         showToast(`Built: ${ghost.type.toUpperCase()}`);
+        evaluateStory();
         syncHud();
       }
 
@@ -1069,6 +1260,7 @@
             currentRegion,
             playerFaction,
             claimedRelays,
+            storyState,
             stormActive,
             structures,
             enemies,
@@ -1100,6 +1292,8 @@
           discoveredIds = Array.isArray(data.discoveredIds) ? data.discoveredIds : [];
           playerFaction = data.playerFaction ?? 'vanguard';
           claimedRelays = data.claimedRelays ?? {};
+          storyState = Object.assign({ harvested: 0, kills: 0, visitedConvergence: false, endingId: null, completed: [] }, data.storyState);
+          lastStoryRendered = -1;
           const targetReg = data.currentRegion && regions[data.currentRegion] ? data.currentRegion : 'ashlands';
           currentRegion = targetReg;
           nodes = regions[currentRegion].nodes;
@@ -1205,7 +1399,11 @@
         stormBtn.style.borderColor = stormActive ? 'rgb(245,158,11)' : 'var(--border)';
 
         const badge = document.getElementById('zoneBadge');
-        if (currentRegion === 'broken_metro') {
+        if (currentRegion === 'convergence') {
+          badge.textContent = 'ENDGAME: The Convergence — Silent Core Nexus';
+          badge.style.borderColor = 'rgba(232,121,249,0.9)';
+          badge.style.color = '#f5d0fe';
+        } else if (currentRegion === 'broken_metro') {
           badge.textContent = 'Zone: Broken Metro (Underground)';
           badge.style.borderColor = 'rgba(34,211,238,0.8)';
           badge.style.color = '#cffafe';
@@ -1269,13 +1467,19 @@
           renderCodexUI();
         }
         const activeFac = getActiveFaction();
-        document.getElementById('regionBadge').textContent = currentRegion === 'broken_metro' ? 'Broken Metro' : 'The Ashlands';
+        document.getElementById('regionBadge').textContent = currentRegion === 'convergence'
+          ? 'The Convergence'
+          : (currentRegion === 'broken_metro' ? 'Broken Metro' : 'The Ashlands');
         document.getElementById('relayCount').textContent = Object.keys(claimedRelays).length;
         document.getElementById('perkBadge').textContent = activeFac.perk;
         document.getElementById('perkBadge').style.color = activeFac.color;
         if (lastFactionRendered !== playerFaction) {
           lastFactionRendered = playerFaction;
           renderFactionUI();
+        }
+        if (lastStoryRendered !== storyState.completed.length) {
+          lastStoryRendered = storyState.completed.length;
+          renderStoryUI();
         }
       }
 
@@ -1373,7 +1577,12 @@
         const showDebug = document.getElementById('debugTrace').checked;
 
         const sky = ctx.createLinearGradient(0, 0, 0, H);
-        if (currentRegion === 'broken_metro') {
+        if (currentRegion === 'convergence') {
+          sky.addColorStop(0, '#0f041c');
+          sky.addColorStop(0.45, '#3b0764');
+          sky.addColorStop(0.65, '#86198f');
+          sky.addColorStop(1, '#14081d');
+        } else if (currentRegion === 'broken_metro') {
           sky.addColorStop(0, '#040a10');
           sky.addColorStop(0.45, '#0b1e29');
           sky.addColorStop(0.65, '#132a36');
@@ -1394,9 +1603,11 @@
 
         // Ground 2m grid (matches building snap grid)
         ctx.lineWidth = 1;
-        ctx.strokeStyle = currentRegion === 'broken_metro'
-          ? 'rgba(34,211,238,0.22)'
-          : (buildMode ? 'rgba(56,189,248,0.28)' : 'rgba(148,163,184,0.16)');
+        ctx.strokeStyle = currentRegion === 'convergence'
+          ? 'rgba(232,121,249,0.28)'
+          : (currentRegion === 'broken_metro'
+            ? 'rgba(34,211,238,0.22)'
+            : (buildMode ? 'rgba(56,189,248,0.28)' : 'rgba(148,163,184,0.16)'));
         for (let i = -18; i <= 18; i += 2) {
           const a = project(i, 0, -18, cam), b = project(i, 0, 18, cam);
           if (a && b) { ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke(); }
@@ -1404,9 +1615,11 @@
           if (c && d) { ctx.beginPath(); ctx.moveTo(c.sx, c.sy); ctx.lineTo(d.sx, d.sy); ctx.stroke(); }
         }
 
-        // Crimson Basin radiation anomaly (surface only)
+        // Crimson Basin radiation anomaly (surface) or Nexus energy rings (Convergence)
         if (currentRegion === 'ashlands') {
           drawGroundCircle(ANOMALY.x, ANOMALY.z, ANOMALY.r, 'rgba(217,70,239,0.13)', 'rgba(232,121,249,0.75)', cam);
+        } else if (currentRegion === 'convergence') {
+          drawGroundCircle(0, -6.8, 5.2 + Math.sin(simTime * 2.5) * 0.4, 'rgba(232,121,249,0.14)', 'rgba(240,171,252,0.85)', cam, true);
         }
 
         // Active Calamity Shield coverage rings
@@ -1820,6 +2033,15 @@
             ctx.lineTo(nx - 4, ny + 3.5);
             ctx.closePath();
             ctx.fill();
+          } else if (n.kind === 'nexus') {
+            const pulse = 5.5 + Math.sin(simTime * 5) * 1.2;
+            ctx.fillStyle = '#f0abfc';
+            ctx.beginPath();
+            ctx.arc(nx, ny, pulse, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
           } else if (n.kind === 'resource') {
             ctx.fillStyle = '#38bdf8';
             ctx.fillRect(nx - 1.5, ny - 1.5, 3, 3);
@@ -1872,7 +2094,13 @@
         ctx.fillStyle = 'rgba(203,213,225,0.75)';
         ctx.font = 'bold 9px monospace';
         ctx.textAlign = 'center';
-        ctx.fillText(currentRegion === 'broken_metro' ? 'METRO RADAR' : 'ASHLANDS RADAR', cx, cy + r + 11);
+        ctx.fillText(
+          currentRegion === 'convergence'
+            ? 'CONVERGENCE RADAR'
+            : (currentRegion === 'broken_metro' ? 'METRO RADAR' : 'ASHLANDS RADAR'),
+          cx,
+          cy + r + 11,
+        );
       }
 
       function step(now) {
@@ -2188,6 +2416,13 @@
       document.getElementById('loreCloseBtn').addEventListener('click', () => {
         document.getElementById('loreBox').classList.add('hidden');
       });
+      for (const btn of document.querySelectorAll('.endChoiceBtn')) {
+        btn.addEventListener('click', () => chooseEnding(btn.dataset.ending));
+      }
+      document.getElementById('endingCloseBtn').addEventListener('click', () => {
+        document.getElementById('endingOverlay').classList.add('hidden');
+      });
+      document.getElementById('endingRestartBtn').addEventListener('click', initWorld);
 
       initWorld();
       requestAnimationFrame(step);
