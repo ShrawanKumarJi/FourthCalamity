@@ -49,3 +49,8 @@ All notable changes merged into `main` on [ShrawanKumarJi/FourthCalamity](https:
   - Added 4 interactive gold Discovery Beacons matching `004_research_and_territory.sql` (`log_shelter_zero`, `signal_broken_metro`, `sample_crimson_basin`, `bp_calamity_shield` w/ bonus Calamity Shield kit) with concise overhead labels
   - Added **Ashlands Research & Lore Codex** panel with audio-log reader, **XP (`0/520`)**, **Survivor Rank** (`Survivor` → `Architect`), Save/Load `v2`, inline SVG favicon, and optional `/api/research/discover` sync
   - Added circular **Tactical Ashlands Radar Minimap** drawn inside the 3D canvas
+- **PR #14 (Phase 14 Living Settlements Power Grid, Automation & Web Audio SFX):**
+  - Added **Settlement Power Grid** (`+6 kW` Shelter Zero base, `+10 kW` **Solar Panel `[V]`**, `-4 kW` **Calamity Shield**, `-3 kW` **Auto-Turret `[Y]`**, `-2 kW` **Hydroponics Pod `[H]`**) with live brownout shutoff & recovery
+  - Powered **Auto-Turrets** acquire and fire cyan laser beams at `Infected` within `9.5 m` (`18` dmg, `+3 scrap` on kill)
+  - Powered **Hydroponics Pods** grow `+1 Ration Pack` every `25 s`
+  - Added zero-dependency procedural **Web Audio SFX** engine with `SFX: ON / OFF` toggle (Pulse Pistol, turret, build, craft, discovery chime, storm alarm, Geiger counter clicks)
