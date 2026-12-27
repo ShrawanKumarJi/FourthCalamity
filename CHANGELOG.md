@@ -43,3 +43,9 @@ All notable changes merged into `main` on [ShrawanKumarJi/FourthCalamity](https:
   - Zero-dependency `JwtVerifier` (`Backend/src/auth/jwt-verifier.ts`) supporting `RS256` (cached JWKS URL or inline PEM) and `HS256` via Node `crypto`, rejecting `alg: none` and algorithm confusion, enforcing `sub`/`exp`/`nbf`/`iss`/`aud`, and failing closed (`503`) when unconfigured
   - `POST /api/auth/exchange` (`@Public()`) exchanges verified external ID tokens for Redis-backed `sessionToken`s (works in `NODE_ENV=production` where `dev-login` is disabled)
   - Expanded unit tests (`17/17`) and live strict-auth CI verification of `/api/auth/exchange`
+- **PR #13 (Phase 13 Ashlands Gameplay Expansion — Discovery Beacons, Lore Codex, Radar & 3D/Storm Fixes):**
+  - **Fixed pre-existing 3D rendering bug** in `Prototype/index.html` (`getCamera()` missed `pitch: player.pitch`, causing `NaN` `sy` vertices across the entire 3D scene)
+  - Fixed Radiation Storm bug so unshielded players actually take `+6 RAD/sec` during storms (plus amber atmospheric storm tint & drifting yellow ash)
+  - Added 4 interactive gold Discovery Beacons matching `004_research_and_territory.sql` (`log_shelter_zero`, `signal_broken_metro`, `sample_crimson_basin`, `bp_calamity_shield` w/ bonus Calamity Shield kit) with concise overhead labels
+  - Added **Ashlands Research & Lore Codex** panel with audio-log reader, **XP (`0/520`)**, **Survivor Rank** (`Survivor` → `Architect`), Save/Load `v2`, inline SVG favicon, and optional `/api/research/discover` sync
+  - Added circular **Tactical Ashlands Radar Minimap** drawn inside the 3D canvas
