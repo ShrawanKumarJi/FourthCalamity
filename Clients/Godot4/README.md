@@ -12,19 +12,20 @@ A lightweight native **Godot 4.3+ (`gl_compatibility` / OpenGL 3)** client tailo
 | :--- | :--- |
 | `WASD` / Mouse / `Space` | Move / Look / Jump (`Esc` frees cursor) |
 | `E` | Harvest resource node or scan yellow **Discovery Beacon** (`+50 XP`) |
-| `C` *(outside Build Mode)* | Craft **Calamity Shield** (`4 Scrap`) |
-| `B` | Toggle `2 m` grid Build Mode (`Z` Floor, `X` Wall, `C` Shield, `F` place) |
-| `G` / `T` | Fire Pulse Pistol (`25` dmg) / Reload (`12/12`) |
+| `C` / `V` / `Y` / `H` *(outside Build)* | Craft **Shield** / **Solar** (`+10 kW`) / **Turret** (`-3 kW`) / **Hydro** (`-2 kW`) |
+| `B` | Toggle `2 m` grid Build Mode (`Z` Floor, `X` Wall, `C` Shield, `V` Solar, `Y` Turret, `H` Hydro, `F` place) |
+| `J` | Cycle **Faction Allegiance** (`The Vanguard` `+5 Dmg`, `Genesis Collective` `-30% RAD`, `The Outlanders` `+1 Scrap`, `The Ascended` `+25% XP`) |
+| `G` / `T` | Fire Pulse Pistol (`25` dmg, `+5` Vanguard) / Reload (`12/12`) |
 | `1` / `2` / `3` | Consume Ration / Water / Anti-Rad |
-| `K` / `L` | Save / Load local state (`user://fourth_calamity_save.json` — vitals, XP, inventory, discoveries, structures) |
+| `K` / `L` | Save / Load local state (`v2`: `user://fourth_calamity_save.json` — vitals, XP/rank, faction, story chapters, inventory, discoveries, structures) |
 | `O` | Sync survival vitals & unlocked discoveries to `Backend/` API (`http://127.0.0.1:3000/api`) |
 
 ## Included Scripts
-- `scripts/player_controller.gd` — Full vertical slice controller (interaction, discovery XP, crafting, building, combat, storms, local save/load)
-- `scripts/survival_system.gd` — Health, Stamina, Hunger, Hydration, Radiation, Calamity Shield check
+- `scripts/player_controller.gd` — Full vertical slice controller (interaction, discovery XP/Rank, **4 Factions w/ perks**, **Story Tracker `Prologue → Ch 4`**, crafting, building, combat, storms, **v2 local save/load**)
+- `scripts/survival_system.gd` — Health, Stamina, Hunger, Hydration, Radiation, **powered** Calamity Shield check
 - `scripts/resource_node.gd` — Finite harvests, depletion hide, timed respawn
 - `scripts/discovery_node.gd` — One-time lore/research beacon matching `Backend/` seeded `log_shelter_zero` (`+50 XP`)
-- `scripts/inventory_and_crafting.gd` — Slot/count inventory & starter recipes matching `Backend/`
-- `scripts/building_system.gd` — `2 m` grid snap, occupancy check, working Calamity Shield radius (`4.6 m`), serialize/load helpers
+- `scripts/inventory_and_crafting.gd` — Slot/count inventory & starter + **Power Grid** recipes (`solar`, `turret`, `hydro`)
+- `scripts/building_system.gd` — `2 m` grid snap, occupancy check, **Power Grid (`+6 kW` base, `+10 kW` Solar, brownout gating)**, **Auto-Turret** (`9.5 m`, `18` dmg), **Hydroponics Pod** (`+1 Ration / 25 s`), working Calamity Shield radius (`4.6 m`), serialize/load helpers
 - `scripts/infected_enemy.gd` — Patrolling `Infected` AI (`Patrol` → `Chase` → `Attack` → `Dead` + loot)
 - `scripts/backend_client.gd` — `HTTPRequest` integration with NestJS `Backend/` (login, character, vitals, `record_discovery`)

@@ -21,6 +21,21 @@ extends CharacterBody3D
 @onready var prompt_label: Label = $"../HUD/PromptLabel"
 @onready var stats_label: Label = $"../HUD/StatsLabel"
 
+const FACTIONS: Array[Dictionary] = [
+	{"id": "vanguard",   "name": "The Vanguard",       "perk": "+5 Dmg"},
+	{"id": "genesis",    "name": "Genesis Collective", "perk": "-30% RAD"},
+	{"id": "outlanders", "name": "The Outlanders",     "perk": "+1 Scrap"},
+	{"id": "ascended",   "name": "The Ascended",       "perk": "+25% XP"},
+]
+
+const STORY_CHAPTERS: Array[Dictionary] = [
+	{"id": "ch0", "title": "Prologue: Harvest a node"},
+	{"id": "ch1", "title": "Ch 1: Scan a Discovery Beacon"},
+	{"id": "ch2", "title": "Ch 2: Place 2 base structures"},
+	{"id": "ch3", "title": "Ch 3: Build a powered Solar/Shield"},
+	{"id": "ch4", "title": "Ch 4: Defeat an Infected"},
+]
+
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _last_interact_time: float = -10.0
 var _last_shot_time: float = -10.0
@@ -30,9 +45,61 @@ var _storm_active: bool = false
 var _storm_timer: float = 0.0
 var _xp: int = 0
 var _discovered_ids: Array[String] = []
+var _faction_idx: int = 0
+var _harvested: int = 0
+var _kills: int = 0
+var _completed_chapters: Array[String] = []
 var _api_status: String = "Offline"
 
 const SAVE_PATH: String = "user://fourth_calamity_save.json"
+
+func _get_faction() -> Dictionary:
+	return FACTIONS[_faction_idx % FACTIONS.size()]
+
+func _get_faction_id() -> String:
+	return str(_get_faction()["id"])
+
+func _award_xp(base_xp: int) -> int:
+	var gained: int = int(round(float(base_xp) * 1.25)) if _get_faction_id() == "ascended" else base_xp
+	_xp += gained
+	return gained
+
+func _get_rank() -> String:
+	if _xp >= 500:
+		return "Architect"
+	elif _xp >= 320:
+		return "Pioneer"
+	elif _xp >= 180:
+		return "Engineer"
+	elif _xp >= 80:
+		return "Settler"
+	return "Survivor"
+
+func _evaluate_story() -> void:
+	var has_power_piece: bool = false
+	for entry in building.placed:
+		var t: String = str(entry["type"])
+		if t == "solar" or t == "shield":
+			has_power_piece = true
+			break
+	var checks: Dictionary = {
+		"ch0": _harvested >= 1,
+		"ch1": _discovered_ids.size() >= 1,
+		"ch2": building.placed.size() >= 2,
+		"ch3": has_power_piece and bool(building.get_power_grid()["powered"]),
+		"ch4": _kills >= 1,
+	}
+	for ch in STORY_CHAPTERS:
+		var cid: String = str(ch["id"])
+		if bool(checks.get(cid, false)) and not _completed_chapters.has(cid):
+			_completed_chapters.append(cid)
+			_award_xp(40)
+
+func _active_story_label() -> String:
+	for ch in STORY_CHAPTERS:
+		if not _completed_chapters.has(str(ch["id"])):
+			return str(ch["title"])
+	return "All vertical-slice chapters complete!"
 
 func _ready() -> void:
 	add_to_group("player")
@@ -44,7 +111,11 @@ func _ready() -> void:
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if enemy.has_signal("killed"):
 			enemy.killed.connect(func(item_id: String, qty: int) -> void:
+				_kills += 1
 				inventory.add_item(item_id, qty)
+				_award_xp(25)
+				_evaluate_story()
+				_refresh_hud()
 			)
 	_refresh_hud()
 
@@ -62,7 +133,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		_refresh_hud()
 	elif event.is_action_pressed("place_structure") and building.build_mode:
 		var target_pos: Vector3 = global_position + (-transform.basis.z * 3.0)
-		building.try_place(target_pos, inventory, rotation.y)
+		if building.try_place(target_pos, inventory, rotation.y):
+			_evaluate_story()
 		_refresh_hud()
 	elif event.is_action_pressed("craft_shield"):
 		if building.build_mode:
@@ -86,6 +158,24 @@ func _unhandled_input(event: InputEvent) -> void:
 			building.selected_piece = "floor"
 		elif event.physical_keycode == KEY_X and building.build_mode:
 			building.selected_piece = "wall"
+		elif event.physical_keycode == KEY_V:
+			if building.build_mode:
+				building.selected_piece = "solar"
+			else:
+				inventory.craft("solar")
+		elif event.physical_keycode == KEY_Y:
+			if building.build_mode:
+				building.selected_piece = "turret"
+			else:
+				inventory.craft("turret")
+		elif event.physical_keycode == KEY_H:
+			if building.build_mode:
+				building.selected_piece = "hydro"
+			else:
+				inventory.craft("hydro")
+		elif event.physical_keycode == KEY_J:
+			_faction_idx = (_faction_idx + 1) % FACTIONS.size()
+			_api_status = "FAC:" + _get_faction_id().to_upper()
 		elif event.physical_keycode == KEY_O:
 			_sync_to_backend()
 		elif event.physical_keycode == KEY_K:
@@ -110,6 +200,7 @@ func _physics_process(delta: float) -> void:
 		velocity.z = move_toward(velocity.z, 0, move_speed)
 
 	move_and_slide()
+	building.tick_automation(delta, get_tree().get_nodes_in_group("enemies"), inventory)
 	_update_storm_and_shield(delta)
 	_update_interaction_target()
 
@@ -119,7 +210,8 @@ func _update_storm_and_shield(delta: float) -> void:
 		_storm_timer = 0.0
 		_storm_active = not _storm_active
 	survival.is_shielded = building.is_point_shielded(global_position)
-	survival.radiation_exposure_per_tick = 6.0 if (_storm_active and not survival.is_shielded) else 0.0
+	var base_rad: float = 6.0 if (_storm_active and not survival.is_shielded) else 0.0
+	survival.radiation_exposure_per_tick = base_rad * (0.7 if _get_faction_id() == "genesis" else 1.0)
 
 func _update_interaction_target() -> void:
 	_current_target = null
@@ -131,7 +223,7 @@ func _update_interaction_target() -> void:
 			prompt_label.visible = true
 			return
 	if building.build_mode:
-		prompt_label.text = "[BUILD: %s] Press F to place | Z/X/C switch | B exit" % building.selected_piece.to_upper()
+		prompt_label.text = "[BUILD: %s] F place | Z Floor X Wall C Shield V Solar Y Turret H Hydro | B exit" % building.selected_piece.to_upper()
 		prompt_label.visible = true
 		return
 	prompt_label.visible = false
@@ -146,14 +238,18 @@ func _try_interact() -> void:
 		return
 	if _current_target is DiscoveryNode:
 		var disc_id := str(res.get("discovery_id", ""))
-		_xp += int(res.get("xp_reward", 0))
+		_award_xp(int(res.get("xp_reward", 0)))
 		if not disc_id.is_empty() and not _discovered_ids.has(disc_id):
 			_discovered_ids.append(disc_id)
 			if not backend.character_id.is_empty():
 				backend.record_discovery(disc_id)
-		_refresh_hud()
 	else:
-		inventory.add_item(str(res.get("resource_id", "scrap_metal")), int(res.get("amount", 0)))
+		_harvested += 1
+		var res_id: String = str(res.get("resource_id", "scrap_metal"))
+		var bonus: int = 1 if (res_id == "scrap_metal" and _get_faction_id() == "outlanders") else 0
+		inventory.add_item(res_id, int(res.get("amount", 0)) + bonus)
+	_evaluate_story()
+	_refresh_hud()
 
 func _try_fire() -> void:
 	var now := Time.get_ticks_msec() / 1000.0
@@ -164,7 +260,8 @@ func _try_fire() -> void:
 	if weapon_ray.is_colliding():
 		var hit := weapon_ray.get_collider()
 		if hit is InfectedEnemy:
-			hit.apply_damage(weapon_damage)
+			var dmg: float = weapon_damage + (5.0 if _get_faction_id() == "vanguard" else 0.0)
+			hit.apply_damage(dmg)
 	_refresh_hud()
 
 func receive_enemy_damage(amount: float) -> void:
@@ -172,11 +269,15 @@ func receive_enemy_damage(amount: float) -> void:
 
 func _save_local() -> void:
 	var data := {
-		"version": 1,
+		"version": 2,
 		"pos": {"x": global_position.x, "y": global_position.y, "z": global_position.z},
 		"yaw": rotation.y,
 		"xp": _xp,
 		"ammo": _ammo,
+		"faction_idx": _faction_idx,
+		"harvested": _harvested,
+		"kills": _kills,
+		"completed_chapters": _completed_chapters,
 		"discovered_ids": _discovered_ids,
 		"survival": {
 			"health": survival.health,
@@ -194,7 +295,7 @@ func _save_local() -> void:
 		return
 	file.store_string(JSON.stringify(data))
 	file.close()
-	_api_status = "SAVED"
+	_api_status = "SAVED:v2"
 
 func _load_local() -> void:
 	if not FileAccess.file_exists(SAVE_PATH):
@@ -214,6 +315,13 @@ func _load_local() -> void:
 	rotation.y = float(parsed.get("yaw", 0.0))
 	_xp = int(parsed.get("xp", 0))
 	_ammo = int(parsed.get("ammo", mag_size))
+	_faction_idx = int(parsed.get("faction_idx", 0)) % FACTIONS.size()
+	_harvested = int(parsed.get("harvested", 0))
+	_kills = int(parsed.get("kills", 0))
+	_completed_chapters.clear()
+	var raw_ch: Array = parsed.get("completed_chapters", [])
+	for c in raw_ch:
+		_completed_chapters.append(str(c))
 	var s: Dictionary = parsed.get("survival", {})
 	survival.health = float(s.get("health", survival.health))
 	survival.stamina = float(s.get("stamina", survival.stamina))
@@ -258,16 +366,25 @@ func _on_backend_response(endpoint: String, ok: bool, _data: Variant) -> void:
 
 func _refresh_hud() -> void:
 	var state_tag := "SHIELDED" if survival.is_shielded else ("STORM" if _storm_active else "Calm")
-	stats_label.text = "HP %.0f | HUN %.0f | HYD %.0f | RAD %.0f | XP %d | Scrap %d | Shield %d | Ammo %d/%d | %s | %s" % [
+	var grid: Dictionary = building.get_power_grid()
+	var pwr_tag := "+%d/-%dkW%s" % [int(grid["produced"]), int(grid["used"]), "" if bool(grid["powered"]) else " BROWNOUT"]
+	var fac: Dictionary = _get_faction()
+	stats_label.text = "HP %.0f | HUN %.0f | HYD %.0f | RAD %.0f | %s (%d XP) | Scrap %d | Ammo %d/%d | %s\nPWR %s | Faction [J]: %s (%s) | Story %d/%d: %s | %s" % [
 		survival.health,
 		survival.hunger,
 		survival.hydration,
 		survival.radiation,
+		_get_rank(),
 		_xp,
 		inventory.get_count("scrap_metal"),
-		inventory.get_count("calamity_shield"),
 		_ammo,
 		mag_size,
 		state_tag,
+		pwr_tag,
+		str(fac["name"]),
+		str(fac["perk"]),
+		_completed_chapters.size(),
+		STORY_CHAPTERS.size(),
+		_active_story_label(),
 		_api_status,
 	]
