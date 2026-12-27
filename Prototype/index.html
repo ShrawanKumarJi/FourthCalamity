@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Fourth Calamity — Ashlands 3D Prototype</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%230b0f16'/><path d='M16 4L28 24H4Z' fill='%2322d3ee'/></svg>" />
   <style>
     :root {
       --background: #0b0f16;
@@ -182,6 +183,26 @@
         <div id="eventLog" class="space-y-1 font-mono text-[11px] text-[var(--muted-foreground)] max-h-40 overflow-y-auto"></div>
       </div>
     </div>
+
+    <!-- Research & Lore Codex (matches Backend 004_research_and_territory.sql) -->
+    <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-2 text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="font-semibold">Ashlands Research &amp; Lore Codex <span class="font-normal text-[var(--muted-foreground)]">(Scan gold beacons with [E])</span></span>
+        <span class="font-mono text-[11px]">
+          Rank: <strong id="rankBadge" class="text-cyan-200">Survivor</strong> ·
+          XP: <strong id="xpVal" class="text-emerald-400">0</strong>/520 ·
+          Discovered: <strong id="discCount" class="text-amber-100">0</strong>/4
+        </span>
+      </div>
+      <div id="discList" class="grid grid-cols-1 lg:grid-cols-2 gap-1.5"></div>
+      <div id="loreBox" class="hidden p-2.5 rounded bg-[var(--background)] border border-amber-400/70 space-y-1">
+        <div class="flex items-center justify-between">
+          <strong id="loreTitle" class="text-amber-100">Log Entry</strong>
+          <button id="loreCloseBtn" class="px-2 py-0.5 rounded border border-[var(--border)] cursor-pointer">Close</button>
+        </div>
+        <p id="loreBody" class="text-slate-300" style="margin:0; line-height:1.45;"></p>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -210,6 +231,54 @@
         { id: 'antirad', label: 'Anti-Rad Dose', costScrap: 3, grant: 'antirad', qty: 1, note: '-40 Radiation' },
       ];
 
+      const DISCOVERIES = [
+        {
+          id: 'log_shelter_zero',
+          type: 'research_log',
+          shortLabel: 'LOG #01 (+50 XP)',
+          title: 'Shelter Zero Evacuation Log #01',
+          xp: 50,
+          x: 0.9, z: -2.8,
+          excerpt: 'YEAR 2189 — Automated Seal Override. Surface magnetosphere dropped 62% during the Second Calamity. Anyone reading this: the Third Calamity changed the flora, but the Fourth isn\'t weather. It\'s listening.',
+        },
+        {
+          id: 'signal_broken_metro',
+          type: 'anomaly',
+          shortLabel: 'PULSE (+120 XP)',
+          title: 'Subterranean Pulse — Broken Metro',
+          xp: 120,
+          x: -9.8, z: -2.5,
+          excerpt: 'SEISMIC LOG — Every 47 seconds, a harmonic pulse rises beneath Sector 4 tracks. It matches the First Calamity borehole signal word-for-word, shifted three octaves lower.',
+        },
+        {
+          id: 'sample_crimson_basin',
+          type: 'bio_sample',
+          shortLabel: 'SPORE (+150 XP)',
+          title: 'Mutated Spore Sample — Crimson Basin',
+          xp: 150,
+          x: 11.4, z: -6.2,
+          excerpt: 'BIO-SCAN — Mycelial strands inside the radiation pocket carry conductive copper-carbon filaments. They grow toward active transmitters—almost like neural dendrites.',
+        },
+        {
+          id: 'bp_calamity_shield',
+          type: 'blueprint',
+          shortLabel: 'SHIELD BP (+200 XP)',
+          title: 'MK-I Calamity Shield Schematic',
+          xp: 200,
+          x: -0.6, z: -8.8,
+          grantShield: true,
+          excerpt: 'GENESIS SCHEMATIC — Inverted Faraday lattice deflects ionized storm particles inside a 4.6 m perimeter. Bonus recovered: +1 Calamity Shield Kit added to inventory!',
+        },
+      ];
+
+      function getRankFromXp(val) {
+        if (val >= 500) return 'Architect';
+        if (val >= 320) return 'Pioneer';
+        if (val >= 170) return 'Engineer';
+        if (val >= 50) return 'Settler';
+        return 'Survivor';
+      }
+
       const keys = new Set();
       let dragging = false;
       let dragMoved = false;
@@ -224,6 +293,9 @@
       let buildMode = false;
       let selectedPiece = 'wall';
       let lastScrapRendered = -1;
+      let lastDiscRendered = -1;
+      let xp = 0;
+      let discoveredIds = [];
       let stormActive = false;
       let stormTimer = 0;
 
@@ -287,6 +359,30 @@
         syncHud();
       }
 
+      function openLoreEntry(disc) {
+        document.getElementById('loreTitle').textContent = `${disc.title} (+${disc.xp} XP)`;
+        document.getElementById('loreBody').textContent = disc.excerpt;
+        document.getElementById('loreBox').classList.remove('hidden');
+      }
+
+      function renderCodexUI() {
+        const list = document.getElementById('discList');
+        list.innerHTML = '';
+        for (const d of DISCOVERIES) {
+          const unlocked = discoveredIds.includes(d.id);
+          const btn = document.createElement('button');
+          btn.className = 'w-full px-2.5 py-1.5 rounded border text-left flex items-center justify-between ' +
+            (unlocked
+              ? 'border-amber-400/70 bg-[var(--background)] cursor-pointer'
+              : 'border-[var(--border)] bg-[var(--background)] opacity-50 cursor-not-allowed');
+          btn.innerHTML = `<span><strong class="${unlocked ? 'text-amber-100' : 'text-[var(--muted-foreground)]'}">${unlocked ? d.title : 'Encrypted Signal — Undiscovered'}</strong>` +
+            ` <span class="text-[11px] text-[var(--muted-foreground)]">(${d.type.replace('_', ' ')})</span></span>` +
+            `<span class="font-mono text-[11px] ${unlocked ? 'text-emerald-400' : 'text-[var(--muted-foreground)]'}">${unlocked ? 'READ' : `+${d.xp} XP`}</span>`;
+          if (unlocked) btn.addEventListener('click', () => openLoreEntry(d));
+          list.appendChild(btn);
+        }
+      }
+
       function initWorld() {
         player = {
           x: 0, y: 0, z: 4.5, vy: 0,
@@ -309,6 +405,12 @@
         buildMode = false;
         selectedPiece = 'wall';
         lastScrapRendered = -1;
+        lastDiscRendered = -1;
+        xp = 0;
+        discoveredIds = [];
+        stormActive = false;
+        stormTimer = 0;
+        document.getElementById('loreBox').classList.add('hidden');
         logEl.innerHTML = '';
 
         nodes = [
@@ -347,15 +449,33 @@
             x: 10.5, z: -7.5, w: 0.9, h: 1.3, color: '#e879f9',
             yieldAmt: 1, maxHarvests: 2, remaining: 2, respawnSec: 25, respawnTimer: 0,
           },
+          ...DISCOVERIES.map((d) => ({
+            id: d.id,
+            kind: 'discovery',
+            discoveryId: d.id,
+            label: d.title,
+            shortLabel: d.shortLabel,
+            xp: d.xp,
+            grantShield: Boolean(d.grantShield),
+            x: d.x,
+            z: d.z,
+            w: 0.65,
+            h: 1.65,
+            color: '#fbbf24',
+            singleUse: true,
+            used: false,
+            count: 0,
+          })),
         ];
 
         document.getElementById('deadOverlay').classList.add('hidden');
-        logEvent('[AUTH] Spawned at Shelter Zero (+4 starter scrap, 1 floor, 1 wall)');
+        logEvent('[AUTH] Spawned at Shelter Zero (+4 starter scrap, 4 Ashlands beacons active)');
         syncHud();
       }
 
       function getPrompt(n) {
         if (n.kind === 'resource') return `Harvest ${n.displayName} (${n.remaining} left)`;
+        if (n.kind === 'discovery') return `Scan ${n.label} (+${n.xp} XP)`;
         if (n.kind === 'beacon') return `${n.label} (uses: ${n.count})`;
         return n.label;
       }
@@ -411,6 +531,18 @@
           if (target.remaining === 0) {
             target.respawnTimer = target.respawnSec;
             logEvent(`[NODE] ${target.displayName} depleted; respawn in ${target.respawnSec}s`, 'warn');
+          }
+        } else if (target.kind === 'discovery') {
+          target.count += 1;
+          target.used = true;
+          const disc = DISCOVERIES.find((d) => d.id === target.discoveryId);
+          if (disc && !discoveredIds.includes(disc.id)) {
+            discoveredIds.push(disc.id);
+            xp += disc.xp;
+            if (disc.grantShield) inv.shield += 1;
+            logEvent(`[RESEARCH] Unlocked ${disc.id} (+${disc.xp} XP${disc.grantShield ? ', +1 Shield' : ''})`, 'ok');
+            openLoreEntry(disc);
+            pushDiscoveryToApi(disc.id);
           }
         } else {
           target.count += 1;
@@ -629,19 +761,34 @@
         } catch { /* non-fatal */ }
       }
 
+      async function pushDiscoveryToApi(discoveryId) {
+        if (!liveApi.enabled || !liveApi.characterId) return;
+        try {
+          const res = await fetch(`${API_BASE}/research/discover`, {
+            method: 'POST',
+            headers: liveApiHeaders(),
+            body: JSON.stringify({ characterId: liveApi.characterId, discoveryId }),
+          });
+          if (res.ok) logEvent(`[API] Synced discovery ${discoveryId}`, 'ok');
+        } catch { /* non-fatal */ }
+      }
+
       function saveGame() {
         try {
           const payload = {
-            saveVersion: 1,
+            saveVersion: 2,
             player,
             inv,
             ammo,
+            xp,
+            discoveredIds,
+            stormActive,
             structures,
             enemies,
             nodes: nodes.map((n) => ({ id: n.id, used: n.used, count: n.count, remaining: n.remaining, respawnTimer: n.respawnTimer })),
           };
           localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
-          logEvent(`[SAVE] Saved v1 (${structures.length} structures, ${inv.scrap} scrap)`, 'ok');
+          logEvent(`[SAVE] Saved v2 (${structures.length} structures, ${xp} XP, ${discoveredIds.length}/4 logs)`, 'ok');
           showToast('Saved to local browser slot!');
           pushVitalsToApi();
         } catch (err) {
@@ -661,6 +808,9 @@
           player = data.player;
           inv = data.inv;
           ammo = data.ammo ?? MAG_SIZE;
+          xp = data.xp ?? 0;
+          discoveredIds = Array.isArray(data.discoveredIds) ? data.discoveredIds : [];
+          stormActive = Boolean(data.stormActive);
           structures = data.structures ?? [];
           enemies = data.enemies ?? enemies;
           if (Array.isArray(data.nodes)) {
@@ -670,8 +820,9 @@
             }
           }
           lastScrapRendered = -1;
+          lastDiscRendered = -1;
           document.getElementById('deadOverlay').classList.toggle('hidden', !player.dead);
-          logEvent(`[LOAD] Restored v${data.saveVersion} (${structures.length} structures)`, 'ok');
+          logEvent(`[LOAD] Restored v${data.saveVersion} (${structures.length} structures, ${xp} XP)`, 'ok');
           showToast('Save loaded!');
           syncHud();
         } catch (err) {
@@ -765,6 +916,13 @@
           lastScrapRendered = inv.scrap;
           renderCraftingUI();
         }
+        document.getElementById('rankBadge').textContent = getRankFromXp(xp);
+        document.getElementById('xpVal').textContent = xp;
+        document.getElementById('discCount').textContent = discoveredIds.length;
+        if (lastDiscRendered !== discoveredIds.length) {
+          lastDiscRendered = discoveredIds.length;
+          renderCodexUI();
+        }
       }
 
       function getCamera() {
@@ -776,6 +934,7 @@
           z: player.z - fz * CAMERA_BOOM,
           fx, fz,
           rx: -fz, rz: fx,
+          pitch: player.pitch,
           fov: 580,
         };
       }
@@ -971,7 +1130,13 @@
                 ctx.fillStyle = isHi ? '#fef08a' : (isUsed ? '#94a3b8' : '#f8fafc');
                 ctx.font = isHi ? 'bold 12px sans-serif' : '12px sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillText(isUsed ? 'Used (Locked)' : (n.kind === 'resource' ? `${n.displayName} (${n.remaining})` : n.label), lbl.sx, lbl.sy);
+                ctx.fillText(
+                  isUsed
+                    ? (n.kind === 'discovery' ? 'Scanned' : 'Used (Locked)')
+                    : (n.kind === 'resource' ? `${n.displayName} (${n.remaining})` : (n.shortLabel ?? n.label)),
+                  lbl.sx,
+                  lbl.sy,
+                );
               }
             },
           });
@@ -1067,11 +1232,124 @@
         }
 
         // Drifting ash
-        ctx.fillStyle = 'rgba(226,232,240,0.42)';
+        ctx.fillStyle = stormActive ? 'rgba(253,230,138,0.58)' : 'rgba(226,232,240,0.42)';
         for (const a of ashParticles) {
           const p = project(a.x, a.y, a.z, cam);
           if (p && p.depth < 24) ctx.fillRect(p.sx, p.sy, 2 * a.s, 2 * a.s);
         }
+
+        // Atmospheric radiation storm tint
+        if (stormActive) {
+          ctx.fillStyle = isPlayerShielded() ? 'rgba(34,211,238,0.06)' : 'rgba(245,158,11,0.12)';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+
+        // Tactical Ashlands Radar Minimap (bottom-right)
+        drawMinimap();
+      }
+
+      function drawMinimap() {
+        const cx = canvas.width - 74;
+        const cy = canvas.height - 74;
+        const r = 56;
+        const scale = r / 17.5;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(11,16,22,0.82)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(34,211,238,0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+        ctx.clip();
+
+        // Crosshairs + mid ring
+        ctx.strokeStyle = 'rgba(148,163,184,0.18)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r * 0.5, 0, Math.PI * 2);
+        ctx.moveTo(cx - r, cy); ctx.lineTo(cx + r, cy);
+        ctx.moveTo(cx, cy - r); ctx.lineTo(cx, cy + r);
+        ctx.stroke();
+
+        // Crimson Anomaly zone
+        ctx.beginPath();
+        ctx.arc(cx + ANOMALY.x * scale, cy - ANOMALY.z * scale, ANOMALY.r * scale, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(217,70,239,0.22)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(232,121,249,0.6)';
+        ctx.stroke();
+
+        // Placed structures & Calamity Shields
+        for (const s of structures) {
+          const sx = cx + s.gx * scale;
+          const sy = cy - s.gz * scale;
+          if (s.type === 'shield') {
+            ctx.beginPath();
+            ctx.arc(sx, sy, SHIELD_RADIUS * scale, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(34,211,238,0.14)';
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(34,211,238,0.75)';
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(sx - 2, sy - 2, 4, 4);
+          }
+        }
+
+        // Resources & Gold Discovery Beacons
+        for (const n of nodes) {
+          if (n.kind === 'resource' && n.remaining <= 0) continue;
+          if (n.singleUse && n.used) continue;
+          const nx = cx + n.x * scale;
+          const ny = cy - n.z * scale;
+          if (n.kind === 'discovery') {
+            const pulse = 3.5 + Math.sin(simTime * 5) * 1.1;
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.moveTo(nx, ny - pulse);
+            ctx.lineTo(nx + pulse, ny);
+            ctx.lineTo(nx, ny + pulse);
+            ctx.lineTo(nx - pulse, ny);
+            ctx.closePath();
+            ctx.fill();
+          } else if (n.kind === 'resource') {
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(nx - 1.5, ny - 1.5, 3, 3);
+          }
+        }
+
+        // Live Infected enemies
+        for (const en of enemies) {
+          if (en.state === 'Dead') continue;
+          ctx.fillStyle = en.state === 'Attack' ? '#ef4444' : '#84cc16';
+          ctx.beginPath();
+          ctx.arc(cx + en.x * scale, cy - en.z * scale, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Player arrow + facing cone
+        const px = cx + player.x * scale;
+        const py = cy - player.z * scale;
+        const dirX = Math.sin(player.yaw);
+        const dirY = -Math.cos(player.yaw);
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px + dirX * 12, py + dirY * 12);
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(px, py, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+        ctx.fillStyle = 'rgba(203,213,225,0.75)';
+        ctx.font = 'bold 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('ASHLANDS RADAR', cx, cy + r + 11);
       }
 
       function step(now) {
@@ -1134,9 +1412,13 @@
 
             const inRad = Math.hypot(player.x - ANOMALY.x, player.z - ANOMALY.z) <= ANOMALY.r;
             const shielded = isPlayerShielded();
-            player.radiation = (inRad && !shielded)
-              ? Math.min(100, player.radiation + 12)
-              : Math.max(0, player.radiation - (shielded ? 3.5 : 1.5));
+            if (inRad && !shielded) {
+              player.radiation = Math.min(100, player.radiation + 12);
+            } else if (stormActive && !shielded) {
+              player.radiation = Math.min(100, player.radiation + 6);
+            } else {
+              player.radiation = Math.max(0, player.radiation - (shielded ? 3.5 : 1.5));
+            }
 
             let dmg = 0;
             if (player.hunger <= 0) dmg += 4;
@@ -1255,6 +1537,9 @@
       document.getElementById('useRad').addEventListener('click', () => consume('antirad'));
       document.getElementById('resetBtn').addEventListener('click', initWorld);
       document.getElementById('respawnBtn').addEventListener('click', initWorld);
+      document.getElementById('loreCloseBtn').addEventListener('click', () => {
+        document.getElementById('loreBox').classList.add('hidden');
+      });
 
       initWorld();
       requestAnimationFrame(step);
