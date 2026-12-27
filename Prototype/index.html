@@ -59,6 +59,7 @@
         <p class="text-xs text-[var(--muted-foreground)]">Mirrors UE 5.5 Tasks 002–006 &amp; Phase 2: trace · survival · crafting · 2m building · Calamity Shield · Radiation Storms · Infected AI · Save/Load</p>
       </div>
       <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <button id="syncApiBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium cursor-pointer">API: Offline</button>
         <button id="stormBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer">Storm: Calm</button>
         <button id="saveBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer">Save</button>
         <button id="loadBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer">Load</button>
@@ -539,6 +540,86 @@
         syncHud();
       }
 
+      const API_BASE = 'http://localhost:3000/api';
+      let liveApi = { enabled: false, characterId: null, sessionToken: null };
+
+      async function toggleLiveApi() {
+        const btn = document.getElementById('syncApiBtn');
+        if (liveApi.enabled) {
+          liveApi.enabled = false;
+          btn.textContent = 'API: Offline';
+          btn.style.borderColor = 'var(--border)';
+          logEvent('[API] Switched to Offline mode', 'info');
+          showToast('API Sync: Offline');
+          return;
+        }
+        try {
+          const loginRes = await fetch(`${API_BASE}/auth/dev-login`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ providerId: 'browser-proto-user' }),
+          });
+          if (!loginRes.ok) throw new Error(`HTTP ${loginRes.status}`);
+          const login = await loginRes.json();
+
+          const charRes = await fetch(`${API_BASE}/characters`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ accountId: login.account.id, characterName: 'AshlandsRunner', regionId: 'ashlands' }),
+          });
+          if (!charRes.ok) throw new Error(`HTTP ${charRes.status}`);
+          const character = await charRes.json();
+
+          liveApi = { enabled: true, characterId: character.id, sessionToken: login.sessionToken };
+          btn.textContent = 'API: LIVE';
+          btn.style.borderColor = 'rgb(52,211,153)';
+          logEvent(`[API] Connected! character=${character.id.slice(0, 8)}…`, 'ok');
+          showToast('Connected to Backend API!');
+        } catch (err) {
+          liveApi.enabled = false;
+          btn.textContent = 'API: Offline';
+          btn.style.borderColor = 'var(--border)';
+          logEvent(`[API] Unreachable (${err.message}) — staying offline`, 'warn');
+          showToast('Backend API offline (start Docker Compose)', false);
+        }
+      }
+
+      async function pushVitalsToApi() {
+        if (!liveApi.enabled || !liveApi.characterId) return;
+        try {
+          const res = await fetch(`${API_BASE}/characters/${liveApi.characterId}/state`, {
+            method: 'PATCH',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({
+              regionId: 'ashlands',
+              positionX: Number(player.x.toFixed(2)),
+              positionY: Number(player.y.toFixed(2)),
+              positionZ: Number(player.z.toFixed(2)),
+              health: Number(player.hp.toFixed(1)),
+              stamina: Number(player.stamina.toFixed(1)),
+              hunger: Number(player.hunger.toFixed(1)),
+              hydration: Number(player.hydration.toFixed(1)),
+              radiation: Number(player.radiation.toFixed(1)),
+            }),
+          });
+          if (res.ok) logEvent('[API] Synced vitals snapshot to PostgreSQL', 'ok');
+        } catch {
+          logEvent('[API] Vitals sync failed', 'warn');
+        }
+      }
+
+      async function pushStormEventToApi(active) {
+        if (!liveApi.enabled || !active) return;
+        try {
+          await fetch(`${API_BASE}/world-events`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ regionId: 'ashlands', eventType: 'radiation_storm', calamityPhase: 1, payload: { source: 'browser_prototype' } }),
+          });
+          logEvent('[API] Logged radiation_storm event', 'ok');
+        } catch { /* non-fatal */ }
+      }
+
       function saveGame() {
         try {
           const payload = {
@@ -553,6 +634,7 @@
           localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
           logEvent(`[SAVE] Saved v1 (${structures.length} structures, ${inv.scrap} scrap)`, 'ok');
           showToast('Saved to local browser slot!');
+          pushVitalsToApi();
         } catch (err) {
           logEvent('[SAVE] Failed (storage blocked)', 'err');
           showToast('Save failed', false);
@@ -1142,11 +1224,13 @@
         player.yaw -= dx * 0.008;
       });
 
+      document.getElementById('syncApiBtn').addEventListener('click', toggleLiveApi);
       document.getElementById('stormBtn').addEventListener('click', () => {
         stormActive = !stormActive;
         stormTimer = 0;
         logEvent(stormActive ? '[CALAMITY] Radiation Storm triggered!' : '[CALAMITY] Storm cleared.', stormActive ? 'warn' : 'ok');
         showToast(stormActive ? 'RADIATION STORM active!' : 'Storm cleared.', !stormActive);
+        pushStormEventToApi(stormActive);
         syncHud();
       });
       document.getElementById('saveBtn').addEventListener('click', saveGame);

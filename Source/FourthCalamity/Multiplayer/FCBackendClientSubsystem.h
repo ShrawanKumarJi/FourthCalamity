@@ -71,6 +71,19 @@ public:
 		int32 OutputSlotIndex
 	);
 
+	/** Unlocks a discovery once and awards server-owned XP (POST /api/research/discover). */
+	UFUNCTION(BlueprintCallable, Category = "FourthCalamity|Backend")
+	void RecordDiscovery(const FString& CharacterId, const FString& DiscoveryId);
+
+	/** Claims a strategic zone for a faction (POST /api/territories/claim; leader/officer only). */
+	UFUNCTION(BlueprintCallable, Category = "FourthCalamity|Backend")
+	void ClaimTerritory(
+		const FString& ZoneId,
+		const FString& RegionId,
+		const FString& FactionId,
+		const FString& ActorCharacterId
+	);
+
 	UPROPERTY(BlueprintAssignable, Category = "FourthCalamity|Backend|Events")
 	FFCOnBackendResponse OnHeartbeatResponse;
 
@@ -82,6 +95,12 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category = "FourthCalamity|Backend|Events")
 	FFCOnBackendResponse OnCraftResponse;
+
+	UPROPERTY(BlueprintAssignable, Category = "FourthCalamity|Backend|Events")
+	FFCOnBackendResponse OnDiscoveryResponse;
+
+	UPROPERTY(BlueprintAssignable, Category = "FourthCalamity|Backend|Events")
+	FFCOnBackendResponse OnTerritoryResponse;
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "FourthCalamity|Backend")

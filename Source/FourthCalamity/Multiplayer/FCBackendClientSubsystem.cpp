@@ -104,6 +104,30 @@ void UFCBackendClientSubsystem::ExecuteServerCraft(
 	SendJson(TEXT("POST"), TEXT("/crafting/execute"), Payload, OnCraftResponse);
 }
 
+void UFCBackendClientSubsystem::RecordDiscovery(const FString& CharacterId, const FString& DiscoveryId)
+{
+	TSharedRef<FJsonObject> Payload = MakeShared<FJsonObject>();
+	Payload->SetStringField(TEXT("characterId"), CharacterId);
+	Payload->SetStringField(TEXT("discoveryId"), DiscoveryId);
+
+	SendJson(TEXT("POST"), TEXT("/research/discover"), Payload, OnDiscoveryResponse);
+}
+
+void UFCBackendClientSubsystem::ClaimTerritory(
+	const FString& ZoneId,
+	const FString& RegionId,
+	const FString& FactionId,
+	const FString& ActorCharacterId)
+{
+	TSharedRef<FJsonObject> Payload = MakeShared<FJsonObject>();
+	Payload->SetStringField(TEXT("zoneId"), ZoneId);
+	Payload->SetStringField(TEXT("regionId"), RegionId);
+	Payload->SetStringField(TEXT("factionId"), FactionId);
+	Payload->SetStringField(TEXT("actorCharacterId"), ActorCharacterId);
+
+	SendJson(TEXT("POST"), TEXT("/territories/claim"), Payload, OnTerritoryResponse);
+}
+
 void UFCBackendClientSubsystem::SendJson(
 	const FString& Verb,
 	const FString& RelativePath,
