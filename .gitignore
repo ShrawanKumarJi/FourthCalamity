@@ -4,6 +4,7 @@
 Binaries/
 Build/*
 !Build/.gitkeep
+!Build/*.ps1
 DerivedDataCache/
 Intermediate/
 Saved/
