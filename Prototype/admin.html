@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fourth Calamity — World Ops &amp; Admin Dashboard</title>
+  <style>
+    :root {
+      --bg: #0a0f16;
+      --card: #111827;
+      --card-2: #0d1420;
+      --border: #243042;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #22d3ee;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --err: #fb7185;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      padding-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    h1 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -0.01em; }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12px; }
+    input[type="text"] {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 10px; border-radius: 6px; width: 230px; font-family: ui-monospace, monospace; font-size: 12px;
+    }
+    button {
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 12px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: rgba(34,211,238,0.16); border-color: var(--accent); color: #a5f3fc; }
+    button.warn { background: rgba(251,191,36,0.14); border-color: var(--warn); color: #fde68a; }
+    button.danger { background: rgba(251,113,133,0.14); border-color: var(--err); color: #fecdd3; padding: 3px 8px; }
+    .badge {
+      padding: 3px 8px; border-radius: 999px; font-size: 11px; font-weight: 600;
+      border: 1px solid var(--border); background: var(--card);
+    }
+    .badge.live { color: var(--ok); border-color: rgba(52,211,153,0.5); }
+    .badge.demo { color: var(--warn); border-color: rgba(251,191,36,0.5); }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: 10px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+    .kpi-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-val { font-size: 24px; font-weight: 700; font-family: ui-monospace, monospace; margin-top: 4px; }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 14px; }
+    .card h2 { margin: 0 0 10px; font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+    .bar-bg { height: 6px; border-radius: 999px; background: rgba(255,255,255,0.12); overflow: hidden; margin-top: 4px; }
+    .bar-fill { height: 100%; background: var(--accent); }
+    .row {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      padding: 8px 10px; border-radius: 6px; background: var(--card-2); border: 1px solid var(--border);
+      font-size: 12px; margin-bottom: 6px;
+    }
+    .mono { font-family: ui-monospace, monospace; }
+    .muted { color: var(--muted); font-size: 11px; }
+    .calamity-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--border); }
+    th { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; }
+    .delta-pos { color: var(--ok); font-family: ui-monospace, monospace; }
+    .delta-neg { color: var(--err); font-family: ui-monospace, monospace; }
+    #statusMsg { font-size: 12px; color: var(--muted); min-height: 16px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div>
+        <h1>Fourth Calamity — World Ops &amp; Admin Dashboard</h1>
+        <div class="sub">Live telemetry, Redis shard directory, Calamity event controls, and immutable item ledger.</div>
+      </div>
+      <div class="controls">
+        <span id="modeBadge" class="badge demo">DEMO MODE</span>
+        <input id="apiUrl" type="text" value="http://localhost:3000/api" aria-label="Backend API Base URL" />
+        <button id="connectBtn" class="primary">Connect Live</button>
+        <button id="demoBtn">Demo Mode</button>
+        <button id="refreshBtn">Refresh</button>
+      </div>
+    </div>
+
+    <div id="statusMsg">Showing demo snapshot. Start Backend Docker Compose and click "Connect Live".</div>
+
+    <div class="kpis">
+      <div class="kpi"><div class="kpi-label">Accounts</div><div id="kpiAccounts" class="kpi-val">0</div></div>
+      <div class="kpi"><div class="kpi-label">Characters</div><div id="kpiChars" class="kpi-val">0</div></div>
+      <div class="kpi"><div class="kpi-label">Settlements</div><div id="kpiSettlements" class="kpi-val">0</div></div>
+      <div class="kpi"><div class="kpi-label">Structures</div><div id="kpiStructures" class="kpi-val">0</div></div>
+      <div class="kpi"><div class="kpi-label">Factions</div><div id="kpiFactions" class="kpi-val">0</div></div>
+      <div class="kpi"><div class="kpi-label">Active Events</div><div id="kpiEvents" class="kpi-val">0</div></div>
+      <div class="kpi"><div class="kpi-label">Ledger Tx</div><div id="kpiTx" class="kpi-val">0</div></div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2><span>Active Dedicated Shards (Ashlands)</span><span id="shardCount" class="muted mono">0 online</span></h2>
+        <div id="shardList"></div>
+      </div>
+      <div class="card">
+        <h2><span>Regional Calamity Controls</span><span class="muted">region: ashlands</span></h2>
+        <div class="calamity-btns">
+          <button class="warn evtBtn" data-type="radiation_storm" data-phase="1">Trigger Radiation Storm</button>
+          <button class="evtBtn" data-type="bio_outbreak" data-phase="2">Trigger Bio Outbreak</button>
+          <button class="evtBtn" data-type="em_disruption" data-phase="3">Trigger EM Disruption</button>
+          <button class="danger evtBtn" data-type="convergence" data-phase="4">Trigger Convergence</button>
+        </div>
+        <div class="muted" style="margin-top:10px;">
+          Dispatches <span class="mono">POST /api/world-events</span> in Live Mode and writes directly to PostgreSQL <span class="mono">world_events</span>.
+        </div>
+      </div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2><span>Recent World Events</span><span class="muted">latest 10</span></h2>
+        <table>
+          <thead><tr><th>Event</th><th>Phase</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody id="eventsBody"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2><span>Item Transaction Ledger</span><span class="muted">immutable audit</span></h2>
+        <table>
+          <thead><tr><th>Type</th><th>Item</th><th>Delta</th><th>Time</th></tr></thead>
+          <tbody id="txBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      let demoMode = true;
+      let demoData = {
+        counts: { accounts: 12, characters: 19, settlements: 5, structures: 48, factions: 3, activeEvents: 1, transactions: 84 },
+        activeShards: [
+          { shardId: 'ashlands-a', host: '127.0.0.1', port: 7777, playerCount: 14, maxPlayers: 32 },
+          { shardId: 'ashlands-b', host: '127.0.0.1', port: 7778, playerCount: 5, maxPlayers: 32 },
+        ],
+        recentEvents: [
+          { id: 'demo-evt-1', region_id: 'ashlands', event_type: 'radiation_storm', calamity_phase: 1, started_at: new Date().toISOString(), ended_at: null },
+        ],
+        recentTransactions: [
+          { id: 'tx-1', tx_type: 'craft', item_id: 'calamity_shield', quantity_delta: 1, created_at: new Date().toISOString() },
+          { id: 'tx-2', tx_type: 'craft', item_id: 'scrap_metal', quantity_delta: -4, created_at: new Date().toISOString() },
+          { id: 'tx-3', tx_type: 'trade', item_id: 'scrap_metal', quantity_delta: 6, created_at: new Date().toISOString() },
+        ],
+      };
+
+      const $ = (id) => document.getElementById(id);
+      function setStatus(text) { $('statusMsg').textContent = text; }
+
+      function renderOverview(data) {
+        const c = data.counts;
+        $('kpiAccounts').textContent = c.accounts;
+        $('kpiChars').textContent = c.characters;
+        $('kpiSettlements').textContent = c.settlements;
+        $('kpiStructures').textContent = c.structures;
+        $('kpiFactions').textContent = c.factions;
+        $('kpiEvents').textContent = c.activeEvents;
+        $('kpiTx').textContent = c.transactions;
+
+        const modeBadge = $('modeBadge');
+        modeBadge.textContent = demoMode ? 'DEMO MODE' : 'LIVE API';
+        modeBadge.className = 'badge ' + (demoMode ? 'demo' : 'live');
+
+        // Shards
+        $('shardCount').textContent = `${data.activeShards.length} online`;
+        const shardList = $('shardList');
+        shardList.innerHTML = '';
+        if (data.activeShards.length === 0) {
+          shardList.innerHTML = '<div class="muted">No active shards registered in Redis (30s heartbeat TTL).</div>';
+        } else {
+          for (const s of data.activeShards) {
+            const pct = Math.min(100, Math.round((s.playerCount / Math.max(1, s.maxPlayers)) * 100));
+            const row = document.createElement('div');
+            row.className = 'row';
+            row.innerHTML = `<div style="flex:1">
+              <div><strong class="mono">${s.shardId}</strong> <span class="muted mono">${s.host}:${s.port}</span></div>
+              <div class="bar-bg"><div class="bar-fill" style="width:${pct}%"></div></div>
+            </div>
+            <div class="mono">${s.playerCount}/${s.maxPlayers}</div>`;
+            shardList.appendChild(row);
+          }
+        }
+
+        // Events table
+        const eb = $('eventsBody');
+        eb.innerHTML = '';
+        for (const e of data.recentEvents) {
+          const tr = document.createElement('tr');
+          const active = !e.ended_at;
+          tr.innerHTML = `<td class="mono">${e.event_type}</td>
+            <td class="mono">${e.calamity_phase}</td>
+            <td>${active ? '<span style="color:var(--warn)">ACTIVE</span>' : '<span class="muted">Ended</span>'}</td>
+            <td></td>`;
+          if (active) {
+            const btn = document.createElement('button');
+            btn.className = 'danger';
+            btn.textContent = 'End';
+            btn.addEventListener('click', () => endEvent(e.id));
+            tr.lastChild.appendChild(btn);
+          } else {
+            tr.lastChild.innerHTML = '<span class="muted">—</span>';
+          }
+          eb.appendChild(tr);
+        }
+
+        // Transactions table
+        const tb = $('txBody');
+        tb.innerHTML = '';
+        for (const tx of data.recentTransactions) {
+          const tr = document.createElement('tr');
+          const pos = tx.quantity_delta >= 0;
+          const timeStr = new Date(tx.created_at).toLocaleTimeString();
+          tr.innerHTML = `<td class="mono">${tx.tx_type}</td>
+            <td class="mono">${tx.item_id}</td>
+            <td class="${pos ? 'delta-pos' : 'delta-neg'}">${pos ? '+' : ''}${tx.quantity_delta}</td>
+            <td class="muted mono">${timeStr}</td>`;
+          tb.appendChild(tr);
+        }
+      }
+
+      function baseUrl() {
+        return $('apiUrl').value.trim().replace(/\/+$/, '');
+      }
+
+      async function refresh() {
+        if (demoMode) {
+          renderOverview(demoData);
+          return;
+        }
+        try {
+          const res = await fetch(`${baseUrl()}/admin/overview`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          renderOverview(data);
+          setStatus(`Connected live to ${baseUrl()} · updated ${new Date().toLocaleTimeString()}`);
+        } catch (err) {
+          setStatus(`Could not reach ${baseUrl()} (${err.message}). Switched to Demo Mode.`);
+          demoMode = true;
+          renderOverview(demoData);
+        }
+      }
+
+      async function triggerEvent(type, phase) {
+        if (demoMode) {
+          demoData.recentEvents.unshift({
+            id: `demo-evt-${Date.now()}`,
+            region_id: 'ashlands',
+            event_type: type,
+            calamity_phase: phase,
+            started_at: new Date().toISOString(),
+            ended_at: null,
+          });
+          demoData.counts.activeEvents = demoData.recentEvents.filter((e) => !e.ended_at).length;
+          setStatus(`[DEMO] Triggered ${type} (phase ${phase}).`);
+          renderOverview(demoData);
+          return;
+        }
+        try {
+          const res = await fetch(`${baseUrl()}/world-events`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ regionId: 'ashlands', eventType: type, calamityPhase: phase, payload: { source: 'admin_dashboard' } }),
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          setStatus(`Triggered live event: ${type} (phase ${phase})`);
+          await refresh();
+        } catch (err) {
+          setStatus(`Failed to trigger event: ${err.message}`);
+        }
+      }
+
+      async function endEvent(id) {
+        if (demoMode) {
+          const target = demoData.recentEvents.find((e) => e.id === id);
+          if (target) target.ended_at = new Date().toISOString();
+          demoData.counts.activeEvents = demoData.recentEvents.filter((e) => !e.ended_at).length;
+          setStatus(`[DEMO] Ended event ${id}.`);
+          renderOverview(demoData);
+          return;
+        }
+        try {
+          const res = await fetch(`${baseUrl()}/world-events/${id}/end`, { method: 'POST' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          setStatus(`Ended live event ${id}`);
+          await refresh();
+        } catch (err) {
+          setStatus(`Failed to end event: ${err.message}`);
+        }
+      }
+
+      $('connectBtn').addEventListener('click', () => { demoMode = false; refresh(); });
+      $('demoBtn').addEventListener('click', () => { demoMode = true; setStatus('Demo Mode active.'); refresh(); });
+      $('refreshBtn').addEventListener('click', refresh);
+      for (const btn of document.querySelectorAll('.evtBtn')) {
+        btn.addEventListener('click', () => triggerEvent(btn.dataset.type, Number(btn.dataset.phase)));
+      }
+
+      renderOverview(demoData);
+    })();
+  </script>
+</body>
+</html>

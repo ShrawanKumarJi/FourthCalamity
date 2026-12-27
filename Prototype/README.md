@@ -16,3 +16,6 @@ Double-click `index.html` in Chrome, Edge, or Firefox (no server or internet req
 | `1` / `2` / `3` | Consume Ration / Water / Anti-Rad |
 | **Storm** button | Trigger/clear a **Radiation Storm** (blocked by placed Calamity Shields) |
 | **Save / Load** | Persist world state in browser `localStorage` |
+
+## World Ops & Admin Dashboard (`admin.html`)
+Open `admin.html` to view live counts, active Redis shards, item ledger transactions, and trigger/end regional calamity events against `http://localhost:3000/api` (falls back cleanly to **Demo Mode** if Docker isn't running).

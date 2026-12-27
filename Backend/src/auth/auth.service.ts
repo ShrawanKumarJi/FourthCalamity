@@ -1,4 +1,4 @@
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { randomUUID, randomBytes } from 'crypto';
 import { DatabaseService } from '../persistence/database.service';
 import { RedisService } from '../persistence/redis.service';
@@ -7,6 +7,11 @@ export interface AccountRow {
   id: string;
   provider_id: string;
   created_at: string;
+}
+
+export interface SessionPayload {
+  accountId: string;
+  providerId: string;
 }
 
 @Injectable()
@@ -36,10 +41,29 @@ export class AuthService {
     const sessionToken = randomBytes(24).toString('hex');
     await this.redis.setJson(
       `session:${sessionToken}`,
-      { accountId: account.id, providerId: account.provider_id },
+      { accountId: account.id, providerId: account.provider_id } satisfies SessionPayload,
       this.sessionTtl,
     );
 
     return { account, sessionToken };
+  }
+
+  async verifySession(token?: string): Promise<SessionPayload> {
+    if (!token) {
+      throw new UnauthorizedException('Missing Bearer session token.');
+    }
+    const payload = await this.redis.getJson<SessionPayload>(`session:${token}`);
+    if (!payload) {
+      throw new UnauthorizedException('Invalid or expired session token.');
+    }
+    return payload;
+  }
+
+  async logout(token?: string): Promise<{ revoked: boolean }> {
+    if (!token) {
+      return { revoked: false };
+    }
+    const deleted = await this.redis.deleteKey(`session:${token}`);
+    return { revoked: deleted > 0 };
   }
 }

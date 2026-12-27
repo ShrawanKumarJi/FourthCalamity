@@ -36,6 +36,11 @@ export class RedisService implements OnModuleDestroy {
     return raw ? (JSON.parse(raw) as T) : null;
   }
 
+  async deleteKey(key: string): Promise<number> {
+    await this.ensureConnected();
+    return this.client.del(key);
+  }
+
   async addToSet(key: string, member: string): Promise<void> {
     await this.ensureConnected();
     await this.client.sadd(key, member);
