@@ -265,5 +265,76 @@ describe('Backend Live Integration (PostgreSQL + Redis)', { skip: !runIntegratio
       }),
     });
     assert.equal(allowedBuild.status, 201);
+
+    // Phase 3: Character vitals snapshot persistence
+    const patchRes = await fetch(`${baseUrl}/characters/${character.id}/state`, {
+      method: 'PATCH',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        positionX: 12.5,
+        positionY: -3.2,
+        positionZ: 1.0,
+        health: 82.5,
+        hunger: 64,
+        radiation: 22,
+      }),
+    });
+    assert.equal(patchRes.status, 200);
+    const patched = (await patchRes.json()) as { health: number; hunger: number; radiation: number };
+    assert.equal(patched.health, 82.5);
+    assert.equal(patched.hunger, 64);
+    assert.equal(patched.radiation, 22);
+
+    // Phase 3: Server-owned crafting recipes + atomic craft + idempotency replay check
+    const recipesRes = await fetch(`${baseUrl}/crafting/recipes`);
+    assert.equal(recipesRes.status, 200);
+    const recipes = (await recipesRes.json()) as Array<{ recipe_id: string }>;
+    assert.ok(recipes.length >= 5 && recipes.some((r) => r.recipe_id === 'wall'));
+
+    const craftKey = `craft-${Date.now()}`;
+    const craftRes = await fetch(`${baseUrl}/crafting/execute`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        idempotencyKey: craftKey,
+        characterId: character.id,
+        recipeId: 'wall',
+        outputSlotIndex: 1,
+      }),
+    });
+    assert.equal(craftRes.status, 201);
+    const crafted = (await craftRes.json()) as { outputItemId: string; outputQuantity: number };
+    assert.equal(crafted.outputItemId, 'wall_module');
+    assert.equal(crafted.outputQuantity, 1);
+
+    // Replay same craft idempotency key -> 409 Conflict
+    const craftReplay = await fetch(`${baseUrl}/crafting/execute`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        idempotencyKey: craftKey,
+        characterId: character.id,
+        recipeId: 'wall',
+        outputSlotIndex: 1,
+      }),
+    });
+    assert.equal(craftReplay.status, 409);
+
+    // Verify scrap deducted (9 - 2 = 7)
+    const afterCraftInv = (await (await fetch(`${baseUrl}/characters/${character.id}/inventory`)).json()) as Array<{ item_id: string; quantity: number }>;
+    assert.equal(afterCraftInv.find((s) => s.item_id === 'scrap_metal')?.quantity, 7);
+    assert.equal(afterCraftInv.find((s) => s.item_id === 'wall_module')?.quantity, 1);
+
+    // Phase 3: Admin telemetry overview
+    const overviewRes = await fetch(`${baseUrl}/admin/overview`);
+    assert.equal(overviewRes.status, 200);
+    const overview = (await overviewRes.json()) as {
+      counts: { accounts: number; characters: number; transactions: number };
+      activeShards: Array<{ shardId: string }>;
+    };
+    assert.ok(overview.counts.accounts >= 1);
+    assert.ok(overview.counts.characters >= 2);
+    assert.ok(overview.counts.transactions >= 4);
+    assert.ok(overview.activeShards.some((s) => s.shardId === 'ashlands-it-1'));
   });
 });

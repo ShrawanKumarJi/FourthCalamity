@@ -49,18 +49,47 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "FourthCalamity|Backend")
 	void ClaimShardTransfer(const FString& TransferToken);
 
+	/** Persists validated character transform and survival vitals (PATCH /api/characters/:id/state). */
+	UFUNCTION(BlueprintCallable, Category = "FourthCalamity|Backend")
+	void SaveCharacterState(
+		const FString& CharacterId,
+		const FString& RegionId,
+		const FVector& Position,
+		float Health,
+		float Stamina,
+		float Hunger,
+		float Hydration,
+		float Radiation
+	);
+
+	/** Executes an atomic server-owned crafting recipe (POST /api/crafting/execute). */
+	UFUNCTION(BlueprintCallable, Category = "FourthCalamity|Backend")
+	void ExecuteServerCraft(
+		const FString& IdempotencyKey,
+		const FString& CharacterId,
+		const FString& RecipeId,
+		int32 OutputSlotIndex
+	);
+
 	UPROPERTY(BlueprintAssignable, Category = "FourthCalamity|Backend|Events")
 	FFCOnBackendResponse OnHeartbeatResponse;
 
 	UPROPERTY(BlueprintAssignable, Category = "FourthCalamity|Backend|Events")
 	FFCOnBackendResponse OnTransferResponse;
 
+	UPROPERTY(BlueprintAssignable, Category = "FourthCalamity|Backend|Events")
+	FFCOnBackendResponse OnCharacterStateResponse;
+
+	UPROPERTY(BlueprintAssignable, Category = "FourthCalamity|Backend|Events")
+	FFCOnBackendResponse OnCraftResponse;
+
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "FourthCalamity|Backend")
 	FString BackendBaseUrl = TEXT("http://127.0.0.1:3000/api");
 
 private:
-	void PostJson(
+	void SendJson(
+		const FString& Verb,
 		const FString& RelativePath,
 		const TSharedRef<class FJsonObject>& JsonBody,
 		FFCOnBackendResponse& CallbackEvent
