@@ -2,7 +2,7 @@
 
 > Persistent-world, third-person sci-fi survival MMO built with **Unreal Engine 5.5** (C++ & Blueprints), a **TypeScript/NestJS + PostgreSQL 16 + Redis 7** backend, an offline **3D browser prototype & Admin Dashboard**, and a **low-spec Godot 4** starter client.
 
-## What's Inside (Merged on `main` via PRs #1–#19 + Phase 20 PR #20 · see [CHANGELOG.md](CHANGELOG.md))
+## What's Inside (Merged on `main` via PRs #1–#20 + Phase 21 PR #21 · see [CHANGELOG.md](CHANGELOG.md))
 
 | Component | Path | Status |
 | :--- | :--- | :--- |

@@ -2,6 +2,7 @@
 
 #include "Combat/FCWeaponBase.h"
 #include "Survival/FCHealthComponent.h"
+#include "World/FCFactionComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
@@ -85,9 +86,11 @@ void AFCWeaponBase::Server_Fire_Implementation()
 	{
 		if (UFCHealthComponent* TargetHealth = HitActor->FindComponentByClass<UFCHealthComponent>())
 		{
-			TargetHealth->ApplyDamage(Damage, OwnerPawn);
+			const UFCFactionComponent* Faction = OwnerPawn->FindComponentByClass<UFCFactionComponent>();
+			const float FinalDamage = Damage + (Faction ? Faction->GetWeaponDamageBonus() : 0.0f);
+			TargetHealth->ApplyDamage(FinalDamage, OwnerPawn);
 			UE_LOG(LogFourthCalamity, Log, TEXT("Weapon '%s' hit '%s' for %.1f damage."),
-				*WeaponId.ToString(), *HitActor->GetName(), Damage);
+				*WeaponId.ToString(), *HitActor->GetName(), FinalDamage);
 		}
 	}
 
