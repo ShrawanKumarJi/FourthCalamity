@@ -38,6 +38,14 @@ func save_character_state(pos: Vector3, survival: SurvivalSystem) -> void:
 		"radiation": survival.radiation,
 	})
 
+func record_discovery(discovery_id: String) -> void:
+	if character_id.is_empty():
+		return
+	_send_json("POST", "/research/discover", {
+		"characterId": character_id,
+		"discoveryId": discovery_id,
+	})
+
 func _send_json(method: String, path: String, payload: Dictionary) -> void:
 	var req := HTTPRequest.new()
 	add_child(req)

@@ -35,3 +35,7 @@ All notable changes merged into `main` on [ShrawanKumarJi/FourthCalamity](https:
   - Env-gated `CORS_ALLOWED_ORIGINS` allowlist + HTTP security headers (`nosniff`, `DENY`, `no-referrer`)
   - Auth header support wired into UE 5.5 `UFCBackendClientSubsystem` (`SetServerApiKey`, `SetSessionToken`), `Prototype/index.html` (`Authorization: Bearer`), and `Prototype/admin.html` (optional `X-Server-Key` toolbar input)
   - Expanded unit tests (`11/11`) and strict-auth live integration tests in `Backend/` and GitHub Actions CI
+- **PR #11 (Phase 11 Observability, Rate Limiting & Godot 4 Save/Load + Discoveries):**
+  - Zero-dependency `createRateLimiterMiddleware()` (`429`, `X-RateLimit-*`, `Retry-After`) and `createRequestLoggerMiddleware()` (structured JSON logs + sanitized `X-Request-Id`)
+  - Godot 4 `DiscoveryNode` (`log_shelter_zero`, `+50 XP`) wired to `BackendClient.record_discovery()`, plus `K`/`L` local JSON save/load (`user://fourth_calamity_save.json`) restoring vitals, XP, ammo, inventory, discoveries, and placed structures
+  - Extended CI Godot 4 checks (`ExtResource`, `SubResource`, `load_steps`) and unit tests (`13/13`)

@@ -28,6 +28,11 @@ var _ammo: int = 12
 var _current_target: Node = null
 var _storm_active: bool = false
 var _storm_timer: float = 0.0
+var _xp: int = 0
+var _discovered_ids: Array[String] = []
+var _api_status: String = "Offline"
+
+const SAVE_PATH: String = "user://fourth_calamity_save.json"
 
 func _ready() -> void:
 	add_to_group("player")
@@ -83,6 +88,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			building.selected_piece = "wall"
 		elif event.physical_keycode == KEY_O:
 			_sync_to_backend()
+		elif event.physical_keycode == KEY_K:
+			_save_local()
+		elif event.physical_keycode == KEY_L:
+			_load_local()
 		_refresh_hud()
 
 func _physics_process(delta: float) -> void:
@@ -116,7 +125,7 @@ func _update_interaction_target() -> void:
 	_current_target = null
 	if not building.build_mode and interact_ray.is_colliding():
 		var collider := interact_ray.get_collider()
-		if collider is ResourceNode and collider.can_interact():
+		if (collider is ResourceNode or collider is DiscoveryNode) and collider.can_interact():
 			_current_target = collider
 			prompt_label.text = collider.get_prompt_text()
 			prompt_label.visible = true
@@ -133,7 +142,17 @@ func _try_interact() -> void:
 		return
 	_last_interact_time = now
 	var res: Dictionary = _current_target.interact()
-	if res.get("ok", false):
+	if not res.get("ok", false):
+		return
+	if _current_target is DiscoveryNode:
+		var disc_id := str(res.get("discovery_id", ""))
+		_xp += int(res.get("xp_reward", 0))
+		if not disc_id.is_empty() and not _discovered_ids.has(disc_id):
+			_discovered_ids.append(disc_id)
+			if not backend.character_id.is_empty():
+				backend.record_discovery(disc_id)
+		_refresh_hud()
+	else:
 		inventory.add_item(str(res.get("resource_id", "scrap_metal")), int(res.get("amount", 0)))
 
 func _try_fire() -> void:
@@ -150,6 +169,70 @@ func _try_fire() -> void:
 
 func receive_enemy_damage(amount: float) -> void:
 	survival.apply_damage(amount)
+
+func _save_local() -> void:
+	var data := {
+		"version": 1,
+		"pos": {"x": global_position.x, "y": global_position.y, "z": global_position.z},
+		"yaw": rotation.y,
+		"xp": _xp,
+		"ammo": _ammo,
+		"discovered_ids": _discovered_ids,
+		"survival": {
+			"health": survival.health,
+			"stamina": survival.stamina,
+			"hunger": survival.hunger,
+			"hydration": survival.hydration,
+			"radiation": survival.radiation,
+		},
+		"items": inventory.items,
+		"structures": building.serialize_structures(),
+	}
+	var file := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	if file == null:
+		_api_status = "SAVE:ERR"
+		return
+	file.store_string(JSON.stringify(data))
+	file.close()
+	_api_status = "SAVED"
+
+func _load_local() -> void:
+	if not FileAccess.file_exists(SAVE_PATH):
+		_api_status = "NO_SAVE"
+		return
+	var file := FileAccess.open(SAVE_PATH, FileAccess.READ)
+	if file == null:
+		_api_status = "LOAD:ERR"
+		return
+	var parsed: Variant = JSON.parse_string(file.get_as_text())
+	file.close()
+	if not (parsed is Dictionary):
+		_api_status = "LOAD:ERR"
+		return
+	var p: Dictionary = parsed.get("pos", {})
+	global_position = Vector3(float(p.get("x", 0.0)), float(p.get("y", 1.0)), float(p.get("z", 2.0)))
+	rotation.y = float(parsed.get("yaw", 0.0))
+	_xp = int(parsed.get("xp", 0))
+	_ammo = int(parsed.get("ammo", mag_size))
+	var s: Dictionary = parsed.get("survival", {})
+	survival.health = float(s.get("health", survival.health))
+	survival.stamina = float(s.get("stamina", survival.stamina))
+	survival.hunger = float(s.get("hunger", survival.hunger))
+	survival.hydration = float(s.get("hydration", survival.hydration))
+	survival.radiation = float(s.get("radiation", survival.radiation))
+	var loaded_items: Dictionary = parsed.get("items", {})
+	for k in loaded_items.keys():
+		inventory.items[str(k)] = int(loaded_items[k])
+	var raw_disc: Array = parsed.get("discovered_ids", [])
+	_discovered_ids.clear()
+	for d in raw_disc:
+		_discovered_ids.append(str(d))
+	for beacon in get_tree().get_nodes_in_group("discoveries"):
+		if beacon is DiscoveryNode and _discovered_ids.has(beacon.discovery_id):
+			beacon.mark_discovered_silent()
+	var structs: Array = parsed.get("structures", [])
+	building.load_structures(structs)
+	_api_status = "LOADED"
 
 func _on_stats_changed(_hp: float, _s: float, _hun: float, _hyd: float, _rad: float) -> void:
 	_refresh_hud()
@@ -173,15 +256,14 @@ func _on_backend_response(endpoint: String, ok: bool, _data: Variant) -> void:
 	_api_status = "API:OK" if ok else "API:ERR"
 	_refresh_hud()
 
-var _api_status: String = "Offline"
-
 func _refresh_hud() -> void:
 	var state_tag := "SHIELDED" if survival.is_shielded else ("STORM" if _storm_active else "Calm")
-	stats_label.text = "HP %.0f | HUN %.0f | HYD %.0f | RAD %.0f | Scrap %d | Shield %d | Ammo %d/%d | %s | %s" % [
+	stats_label.text = "HP %.0f | HUN %.0f | HYD %.0f | RAD %.0f | XP %d | Scrap %d | Shield %d | Ammo %d/%d | %s | %s" % [
 		survival.health,
 		survival.hunger,
 		survival.hydration,
 		survival.radiation,
+		_xp,
 		inventory.get_count("scrap_metal"),
 		inventory.get_count("calamity_shield"),
 		_ammo,
