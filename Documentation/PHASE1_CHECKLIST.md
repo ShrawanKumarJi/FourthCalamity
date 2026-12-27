@@ -19,8 +19,8 @@
 
 ### Week 4 — Combat & Multiplayer Foundation
 - [ ] **010. Implement enemy and combat** *(C++ complete: `AFCWeaponBase`, `AFCEnemyCharacter` ("Infected") Patrol/Chase/Attack/Dead + loot; UE 5.5 compile & assets pending Windows PC)*
-- [ ] **011. Configure dedicated server** (`FourthCalamityServer` build, client connect, replication tests)
-- [ ] **012. Package and QA** (Windows development build, 2-client smoke test, acceptance report)
+- [ ] **011. Configure dedicated server** *(Target, `30 Hz` config, `Build/package_dedicated_server.ps1`, `launch_local_2client_test.ps1`, and `DEDICATED_SERVER_GUIDE.md` ready; source build required on Windows)*
+- [ ] **012. Package and QA** *(`Build/package_windows_client.ps1` and `Tests/PHASE1_QA_TEST_PLAN.md` ready; execution requires Windows UE 5.5)*
 
 ## 14-Prompt Execution Sequence
 
