@@ -54,3 +54,7 @@ All notable changes merged into `main` on [ShrawanKumarJi/FourthCalamity](https:
   - Powered **Auto-Turrets** acquire and fire cyan laser beams at `Infected` within `9.5 m` (`18` dmg, `+3 scrap` on kill)
   - Powered **Hydroponics Pods** grow `+1 Ration Pack` every `25 s`
   - Added zero-dependency procedural **Web Audio SFX** engine with `SFX: ON / OFF` toggle (Pulse Pistol, turret, build, craft, discovery chime, storm alarm, Geiger counter clicks)
+- **PR #15 (Phase 15 Ash Stalker & Ashlands Colossus World Boss):**
+  - Added fast **Ash Stalker** ambush hunter (`60 HP`, `3.2 m/s`, `10.5 m` aggro, `+5 Scrap`, `+30 XP`)
+  - Added towering **Ashlands Colossus** World Boss (`320 HP`) with glowing **magenta Weak-Point Core (`1.6×` crit)**, dynamic Boss Health Bar HUD, dodgable **`Charge → Shockwave Slam`** (`4.8 m` warning ring), and **`Enraged`** phase below `50%` HP
+  - Added Tier-5 **Calamity Core** drop (`+15 Scrap, +1 Core, +150 XP`) and **Overcharged Pulse** crafting upgrade (`4 Scrap + 1 Core → +15` permanent weapon damage, persisted in Save/Load v2)

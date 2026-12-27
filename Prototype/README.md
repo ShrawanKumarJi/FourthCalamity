@@ -22,6 +22,11 @@ Double-click `index.html` in Chrome, Edge, or Firefox (no server or internet req
 ## World Features (`Phase 13–14`)
 - **Living Settlements Power Grid**: Shelter Zero provides **`+6 kW`** baseline; each **Solar Panel** adds **`+10 kW`**. **Calamity Shields** (`-4 kW`), **Auto-Turrets** (`-3 kW`, `9.5 m` auto-fire), and **Hydroponics Pods** (`-2 kW`, `+1 Ration / 25 s`) run only while grid power balance is `>= 0` (brownout pauses automation & shields until you add Solar!).
 - **Tactical Ashlands Radar Minimap** (bottom-right of canvas): tracks player cone, resources, **gold pulsing Discovery Beacons**, `Infected` enemies, Crimson Anomaly, placed walls/floors, solar panels, turrets, hydroponics, and Calamity Shield rings.
+- **Enemies & World Boss (`Phase 15`)**:
+  - **`Infected`**: Patrols & chases (`75 HP`, `+3 Scrap`).
+  - **`Ash Stalker`**: Fast obsidian-purple ambush hunter (`60 HP`, `3.2 m/s`, `10.5 m` aggro, `+5 Scrap`, `+30 XP`).
+  - **`Ashlands Colossus` (World Boss)**: Guards Crimson Basin (`320 HP`) with a glowing **magenta Core weak-point (`1.6×` crit)**, dynamic Boss Health Bar HUD, **`Charge → Shockwave Slam`** (`4.8 m` dodgable warning ring), and **`Enraged`** phase below `50%` HP. Drops **`+1 Calamity Core`** (Tier 5), **`+15 Scrap`**, **`+150 XP`**.
+- **Overcharged Pulse Upgrade**: Craft `4 Scrap + 1 Calamity Core` for a permanent **`+15` Pulse Pistol damage** boost.
 - **Research & Lore Codex**: 4 unlockable Ashlands logs matching `Backend/migrations/004_research_and_territory.sql` (`log_shelter_zero`, `signal_broken_metro`, `sample_crimson_basin`, `bp_calamity_shield`) driving **Survivor Rank** (`Survivor` → `Settler` → `Engineer` → `Pioneer` → `Architect`).
 
 ## World Ops & Admin Dashboard (`admin.html`)

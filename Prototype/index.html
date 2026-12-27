@@ -101,6 +101,16 @@
         Zone: Shelter Zero (Safe)
       </div>
 
+      <!-- World Boss Health Bar Overlay -->
+      <div id="bossHud" class="hidden pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-3.5 py-2 rounded-md bg-black/75 border border-amber-400/70 text-xs text-slate-100" style="min-width:290px;">
+        <div class="flex justify-between font-semibold" style="margin-bottom:4px;">
+          <span id="bossName" style="color:#f5d0fe;">ASHLANDS COLOSSUS</span>
+          <span id="bossHpText" class="font-mono">320 / 320</span>
+        </div>
+        <div class="h-1.5 rounded bg-white/15 overflow-hidden"><div id="bossBar" class="h-full bg-fuchsia-500 transition-all" style="width:100%"></div></div>
+        <div id="bossPhaseTag" class="text-[11px] font-mono text-slate-300" style="margin-top:3px; text-align:center;">GUARDING CRIMSON BASIN</div>
+      </div>
+
       <!-- Build Toolbar Overlay -->
       <div id="buildHud" class="hidden absolute top-12 right-3 p-2.5 rounded-md bg-black/70 backdrop-blur-sm border border-cyan-400/50 text-xs text-slate-100 space-y-1.5" style="max-width:340px;">
         <div class="font-semibold text-cyan-200 flex justify-between"><span>BUILD MODE — 2m Grid</span><span id="powerHudMini" class="font-mono text-[11px] text-emerald-400">OK</span></div>
@@ -141,7 +151,7 @@
       <div class="p-3 rounded-lg bg-[var(--card)] border border-[var(--border)] space-y-2">
         <div class="flex items-center justify-between">
           <span class="font-semibold">Inventory &amp; Kits</span>
-          <span class="text-[var(--muted-foreground)] font-mono">Ammo: <span id="ammoVal">12</span>/12 · Built: <span id="structCount">0</span></span>
+          <span class="text-[var(--muted-foreground)] font-mono">Ammo: <span id="ammoVal">12</span>/12 · Core: <span id="invCore" style="color:#f5d0fe;">0</span> · Built: <span id="structCount">0</span></span>
         </div>
         <div class="grid grid-cols-2 gap-1.5">
           <div class="p-2 rounded bg-[var(--background)] border border-[var(--border)]">
@@ -237,6 +247,7 @@
         { id: 'hydro', label: 'Hydroponics Pod', costScrap: 3, grant: 'hydro', qty: 1, note: '-2kW · +1 Ration/25s' },
         { id: 'water', label: 'Purified Water', costScrap: 2, grant: 'water', qty: 1, note: '+35 Hydration' },
         { id: 'antirad', label: 'Anti-Rad Dose', costScrap: 3, grant: 'antirad', qty: 1, note: '-40 Radiation' },
+        { id: 'overcharge', label: 'Overcharged Pulse', costScrap: 4, costCore: 1, grant: 'overcharge', qty: 1, note: 'Perm +15 dmg' },
       ];
 
       const BASE_POWER_KW = 6;
@@ -246,6 +257,9 @@
       const TURRET_DAMAGE = 18;
       const TURRET_COOLDOWN = 1.1;
       const HYDRO_INTERVAL = 25.0;
+      const BOSS_SLAM_RADIUS = 4.8;
+      const BOSS_CHARGE_SEC = 1.25;
+      const BOSS_SLAM_COOLDOWN = 4.5;
 
       // Zero-dependency procedural Web Audio SFX (lazy-unlocked on user gesture)
       let sfxEnabled = true;
@@ -294,7 +308,7 @@
           shortLabel: 'LOG #01 (+50 XP)',
           title: 'Shelter Zero Evacuation Log #01',
           xp: 50,
-          x: 0.9, z: -2.8,
+          x: 1.6, z: -2.8,
           excerpt: 'YEAR 2189 — Automated Seal Override. Surface magnetosphere dropped 62% during the Second Calamity. Anyone reading this: the Third Calamity changed the flora, but the Fourth isn\'t weather. It\'s listening.',
         },
         {
@@ -321,7 +335,7 @@
           shortLabel: 'SHIELD BP (+200 XP)',
           title: 'MK-I Calamity Shield Schematic',
           xp: 200,
-          x: -0.6, z: -8.8,
+          x: -3.2, z: -8.6,
           grantShield: true,
           excerpt: 'GENESIS SCHEMATIC — Inverted Faraday lattice deflects ionized storm particles inside a 4.6 m perimeter. Bonus recovered: +1 Calamity Shield Kit added to inventory!',
         },
@@ -350,8 +364,10 @@
       let buildMode = false;
       let selectedPiece = 'wall';
       let lastScrapRendered = -1;
+      let lastCoreRendered = -1;
       let lastDiscRendered = -1;
       let xp = 0;
+      let weaponBonusDmg = 0;
       let discoveredIds = [];
       let stormActive = false;
       let stormTimer = 0;
@@ -390,12 +406,14 @@
         const list = document.getElementById('craftList');
         list.innerHTML = '';
         for (const r of RECIPES) {
-          const canAfford = inv.scrap >= r.costScrap;
+          const coreCost = r.costCore ?? 0;
+          const canAfford = inv.scrap >= r.costScrap && (inv.core ?? 0) >= coreCost;
           const btn = document.createElement('button');
           btn.className = 'w-full px-2.5 py-1.5 rounded border border-[var(--border)] bg-[var(--background)] flex items-center justify-between text-left transition-opacity ' +
             (canAfford ? 'hover:border-[var(--primary)] cursor-pointer' : 'opacity-50 cursor-not-allowed');
+          const costLabel = coreCost > 0 ? `${r.costScrap} Scrap + ${coreCost} Core` : `${r.costScrap} Scrap`;
           btn.innerHTML = `<span><span class="font-medium">${r.label}</span> <span class="text-[11px] text-[var(--muted-foreground)]">· ${r.note}</span></span>` +
-            `<span class="font-mono text-[11px] ${canAfford ? 'text-emerald-400' : 'text-rose-400'}">${r.costScrap} Scrap</span>`;
+            `<span class="font-mono text-[11px] ${canAfford ? 'text-emerald-400' : 'text-rose-400'}">${costLabel}</span>`;
           btn.addEventListener('click', () => craftRecipe(r));
           list.appendChild(btn);
         }
@@ -403,18 +421,49 @@
 
       function craftRecipe(r) {
         if (player.dead) return;
-        if (inv.scrap < r.costScrap) {
-          logEvent(`[CRAFT] Rejected ${r.id}: need ${r.costScrap} scrap`, 'err');
-          showToast(`Need ${r.costScrap} Scrap Metal`, false);
+        const coreCost = r.costCore ?? 0;
+        if (inv.scrap < r.costScrap || (inv.core ?? 0) < coreCost) {
+          logEvent(`[CRAFT] Rejected ${r.id}: need ${r.costScrap} scrap${coreCost ? ` + ${coreCost} core` : ''}`, 'err');
+          showToast(coreCost ? `Need ${r.costScrap} Scrap + ${coreCost} Core` : `Need ${r.costScrap} Scrap Metal`, false);
           return;
         }
         // Atomic cost deduction + grant
         inv.scrap -= r.costScrap;
-        inv[r.grant] = (inv[r.grant] ?? 0) + r.qty;
-        sfx.craft();
-        logEvent(`[CRAFT] -${r.costScrap} scrap → +${r.qty} ${r.grant}`, 'ok');
-        showToast(`Crafted: ${r.label}`);
+        if (coreCost > 0) inv.core = (inv.core ?? 0) - coreCost;
+        if (r.grant === 'overcharge') {
+          weaponBonusDmg += 15;
+          sfx.discovery();
+          logEvent(`[UPGRADE] Pulse Pistol Overcharged! (+15 dmg → ${WEAPON_DAMAGE + weaponBonusDmg})`, 'ok');
+          showToast(`Overcharged! (${WEAPON_DAMAGE + weaponBonusDmg} dmg)`);
+        } else {
+          inv[r.grant] = (inv[r.grant] ?? 0) + r.qty;
+          sfx.craft();
+          logEvent(`[CRAFT] -${r.costScrap} scrap → +${r.qty} ${r.grant}`, 'ok');
+          showToast(`Crafted: ${r.label}`);
+        }
         syncHud();
+      }
+
+      function handleEnemyDefeated(en, byLabel) {
+        en.state = 'Dead';
+        if (en.kind === 'boss') {
+          inv.scrap += 15;
+          inv.core = (inv.core ?? 0) + 1;
+          xp += 150;
+          sfx.discovery();
+          logEvent(`[BOSS] ${byLabel} defeated ${en.name}! +15 Scrap, +1 Calamity Core, +150 XP`, 'ok');
+          showToast('BOSS DEFEATED! +1 Calamity Core (+150 XP)');
+        } else if (en.kind === 'stalker') {
+          inv.scrap += 5;
+          xp += 30;
+          sfx.craft();
+          logEvent(`[LOOT] ${byLabel} defeated ${en.name} → +5 scrap, +30 XP`, 'ok');
+          showToast(`Defeated ${en.name}! (+5 Scrap, +30 XP)`);
+        } else {
+          inv.scrap += 3;
+          logEvent(`[LOOT] ${byLabel} defeated ${en.name} → +3 scrap`, 'ok');
+          showToast(`Defeated ${en.name}! (+3 Scrap)`);
+        }
       }
 
       function openLoreEntry(disc) {
@@ -448,12 +497,14 @@
           hp: 100, stamina: 100, hunger: 100, hydration: 100, radiation: 0,
           dead: false,
         };
-        inv = { scrap: 4, food: 1, water: 1, antirad: 1, floor: 1, wall: 1, shield: 0, solar: 0, turret: 0, hydro: 0 };
+        inv = { scrap: 4, food: 1, water: 1, antirad: 1, floor: 1, wall: 1, shield: 0, solar: 0, turret: 0, hydro: 0, core: 0 };
         structures = [];
         turretTracers = [];
         enemies = [
-          { id: 'inf_1', name: 'Infected #1', homeX: -7.5, homeZ: -9.0, x: -7.5, z: -9.0, hp: 75, maxHp: 75, state: 'Patrol', lastAtk: -10, phase: 0 },
-          { id: 'inf_2', name: 'Infected #2', homeX: 8.5, homeZ: -3.5, x: 8.5, z: -3.5, hp: 75, maxHp: 75, state: 'Patrol', lastAtk: -10, phase: 2.1 },
+          { id: 'inf_1', kind: 'infected', name: 'Infected #1', homeX: -7.5, homeZ: -9.0, x: -7.5, z: -9.0, hp: 75, maxHp: 75, state: 'Patrol', lastAtk: -10, phase: 0 },
+          { id: 'inf_2', kind: 'infected', name: 'Infected #2', homeX: 8.5, homeZ: -3.5, x: 8.5, z: -3.5, hp: 75, maxHp: 75, state: 'Patrol', lastAtk: -10, phase: 2.1 },
+          { id: 'stalker_1', kind: 'stalker', name: 'Ash Stalker', homeX: -11.5, homeZ: -5.5, x: -11.5, z: -5.5, hp: 60, maxHp: 60, state: 'Patrol', lastAtk: -10, phase: 1.2 },
+          { id: 'boss_colossus', kind: 'boss', name: 'Ashlands Colossus', homeX: 11.0, homeZ: -7.8, x: 11.0, z: -7.8, hp: 320, maxHp: 320, state: 'Patrol', lastAtk: -10, lastSlam: -10, chargeTimer: 0, phase: 0 },
         ];
         ammo = MAG_SIZE;
         tracer = null;
@@ -464,8 +515,10 @@
         buildMode = false;
         selectedPiece = 'wall';
         lastScrapRendered = -1;
+        lastCoreRendered = -1;
         lastDiscRendered = -1;
         xp = 0;
+        weaponBonusDmg = 0;
         discoveredIds = [];
         stormActive = false;
         stormTimer = 0;
@@ -703,25 +756,27 @@
           const proj = dx * fx + dz * fz;
           if (proj < 0.2 || proj > hitDist) continue;
           const perp = Math.abs(dx * fz - dz * fx);
-          if (perp <= 0.95) {
+          const hitRadius = en.kind === 'boss' ? 1.45 : 0.95;
+          if (perp <= hitRadius) {
             hitDist = proj;
             hitEnemy = en;
+            hitEnemy._lastPerp = perp;
           }
         }
 
         const endX = hitEnemy ? hitEnemy.x : player.x + fx * WEAPON_RANGE;
         const endZ = hitEnemy ? hitEnemy.z : player.z + fz * WEAPON_RANGE;
-        tracer = { x0: player.x, y0: player.y + 1.15, z0: player.z, x1: endX, y1: 1.0, z1: endZ, until: simTime + 0.14, hit: !!hitEnemy };
+        tracer = { x0: player.x, y0: player.y + 1.15, z0: player.z, x1: endX, y1: hitEnemy?.kind === 'boss' ? 1.8 : 1.0, z1: endZ, until: simTime + 0.14, hit: !!hitEnemy };
 
         if (hitEnemy) {
-          hitEnemy.hp = Math.max(0, hitEnemy.hp - WEAPON_DAMAGE);
-          hitEnemy.state = hitEnemy.hp > 0 ? 'Chase' : 'Dead';
-          logEvent(`[COMBAT] Hit ${hitEnemy.name} for ${WEAPON_DAMAGE} dmg (${hitEnemy.hp} HP)`, 'ok');
-          if (hitEnemy.hp <= 0) {
-            inv.scrap += 3;
-            logEvent(`[LOOT] ${hitEnemy.name} defeated → +3 scrap`, 'ok');
-            showToast(`Defeated ${hitEnemy.name}! (+3 Scrap)`);
-          }
+          const baseDmg = WEAPON_DAMAGE + weaponBonusDmg;
+          const isCrit = hitEnemy.kind === 'boss' && (hitEnemy._lastPerp ?? 1) <= 0.45;
+          const dmg = isCrit ? Math.round(baseDmg * 1.6) : baseDmg;
+          hitEnemy.hp = Math.max(0, hitEnemy.hp - dmg);
+          sfx.hit();
+          if (hitEnemy.hp > 0 && hitEnemy.state !== 'Charge') hitEnemy.state = 'Chase';
+          logEvent(`[COMBAT] ${isCrit ? 'CRIT ' : ''}Hit ${hitEnemy.name} for ${dmg} dmg (${hitEnemy.hp} HP)`, isCrit ? 'warn' : 'ok');
+          if (hitEnemy.hp <= 0) handleEnemyDefeated(hitEnemy, 'Pulse Pistol');
         } else {
           logEvent('[COMBAT] Shot missed', 'info');
         }
@@ -845,6 +900,7 @@
             inv,
             ammo,
             xp,
+            weaponBonusDmg,
             discoveredIds,
             stormActive,
             structures,
@@ -870,9 +926,10 @@
           }
           const data = JSON.parse(raw);
           player = data.player;
-          inv = Object.assign({ scrap: 0, food: 0, water: 0, antirad: 0, floor: 0, wall: 0, shield: 0, solar: 0, turret: 0, hydro: 0 }, data.inv);
+          inv = Object.assign({ scrap: 0, food: 0, water: 0, antirad: 0, floor: 0, wall: 0, shield: 0, solar: 0, turret: 0, hydro: 0, core: 0 }, data.inv);
           ammo = data.ammo ?? MAG_SIZE;
           xp = data.xp ?? 0;
+          weaponBonusDmg = data.weaponBonusDmg ?? 0;
           discoveredIds = Array.isArray(data.discoveredIds) ? data.discoveredIds : [];
           stormActive = Boolean(data.stormActive);
           structures = (data.structures ?? []).map((s) => Object.assign({ lastFire: -10, growTimer: 0 }, s));
@@ -885,6 +942,7 @@
             }
           }
           lastScrapRendered = -1;
+          lastCoreRendered = -1;
           lastDiscRendered = -1;
           document.getElementById('deadOverlay').classList.toggle('hidden', !player.dead);
           logEvent(`[LOAD] Restored v${data.saveVersion} (${structures.length} structures, ${xp} XP)`, 'ok');
@@ -940,6 +998,22 @@
         document.getElementById('kitHydroHud').textContent = inv.hydro ?? 0;
         document.getElementById('structCount').textContent = structures.length;
         document.getElementById('ammoVal').textContent = ammo;
+        document.getElementById('invCore').textContent = inv.core ?? 0;
+
+        const boss = enemies.find((e) => e.kind === 'boss' && e.state !== 'Dead');
+        const bossHud = document.getElementById('bossHud');
+        if (boss && !player.dead && (Math.hypot(player.x - boss.x, player.z - boss.z) <= 15.0 || boss.hp < boss.maxHp)) {
+          bossHud.classList.remove('hidden');
+          document.getElementById('bossHpText').textContent = `${boss.hp} / ${boss.maxHp}`;
+          document.getElementById('bossBar').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`;
+          const enraged = boss.hp <= boss.maxHp * 0.5;
+          document.getElementById('bossPhaseTag').textContent = boss.state === 'Charge'
+            ? 'SHOCKWAVE SLAM INCOMING — DODGE!'
+            : (enraged ? 'ENRAGED — HIT MAGENTA CORE (CRIT)' : 'AIM FOR MAGENTA CORE (1.6× CRIT)');
+          document.getElementById('bossPhaseTag').style.color = boss.state === 'Charge' ? '#fda4af' : (enraged ? '#fde68a' : '#cbd5e1');
+        } else {
+          bossHud.classList.add('hidden');
+        }
 
         const grid = getPowerGrid();
         const pBadge = document.getElementById('powerBadge');
@@ -1002,8 +1076,10 @@
 
         const cdLeft = Math.max(0, COOLDOWN_SECONDS - (simTime - lastInteractTime));
         document.getElementById('cooldownBadge').textContent = cdLeft > 0 ? `CD ${cdLeft.toFixed(2)}s` : 'Ready';
-        if (lastScrapRendered !== inv.scrap) {
+        const curCore = inv.core ?? 0;
+        if (lastScrapRendered !== inv.scrap || lastCoreRendered !== curCore) {
           lastScrapRendered = inv.scrap;
+          lastCoreRendered = curCore;
           renderCraftingUI();
         }
         document.getElementById('rankBadge').textContent = getRankFromXp(xp);
@@ -1292,26 +1368,64 @@
           });
         }
 
-        // Infected enemies
+        // Enemies (Infected, Ash Stalker, Ashlands Colossus World Boss)
         for (const en of enemies) {
           if (en.state === 'Dead') continue;
           drawables.push({
             depth: Math.hypot(en.x - cam.x, en.z - cam.z),
             draw: () => {
-              const col = en.state === 'Attack' ? '#ef4444' : (en.state === 'Chase' ? '#f97316' : '#84cc16');
-              drawBox(en.x, 0, en.z, 0.72, 1.5, 0.55, col, en.state === 'Attack', cam, 1, '#fee2e2');
-              drawBox(en.x, 1.5, en.z, 0.42, 0.42, 0.42, '#1f2937', false, cam, 1, col);
-              const lbl = project(en.x, 2.25, en.z, cam);
-              if (lbl && lbl.depth < 24) {
-                const bw = 44;
-                ctx.fillStyle = 'rgba(0,0,0,0.65)';
-                ctx.fillRect(lbl.sx - bw * 0.5, lbl.sy - 8, bw, 6);
-                ctx.fillStyle = '#f43f5e';
-                ctx.fillRect(lbl.sx - bw * 0.5, lbl.sy - 8, bw * (en.hp / en.maxHp), 6);
-                ctx.fillStyle = '#fef2f2';
-                ctx.font = 'bold 11px sans-serif';
-                ctx.textAlign = 'center';
-                ctx.fillText(`INFECTED [${en.state}]`, lbl.sx, lbl.sy - 12);
+              if (en.kind === 'boss') {
+                const enraged = en.hp <= en.maxHp * 0.5;
+                if (en.state === 'Charge') {
+                  const pct = Math.min(1, (en.chargeTimer ?? 0) / BOSS_CHARGE_SEC);
+                  drawGroundCircle(en.x, en.z, BOSS_SLAM_RADIUS, `rgba(244,63,94,${0.12 + pct * 0.25})`, '#fda4af', cam, true);
+                  drawGroundCircle(en.x, en.z, BOSS_SLAM_RADIUS * pct, null, '#f43f5e', cam, false);
+                }
+                const bodyCol = en.state === 'Charge' ? '#be123c' : (enraged ? '#701a75' : '#312e81');
+                drawBox(en.x, 0, en.z, 1.65, 2.4, 1.2, bodyCol, en.state === 'Charge', cam, 1, enraged ? '#fde047' : '#e879f9');
+                // Weak-point Calamity Core on chest
+                drawBox(en.x, 1.25, en.z + 0.35, 0.58, 0.58, 0.58, '#f0abfc', true, cam, 0.95, '#ffffff');
+                // Head crown
+                drawBox(en.x, 2.4, en.z, 0.85, 0.72, 0.82, '#0f172a', false, cam, 1, '#e879f9');
+                const lbl = project(en.x, 3.6, en.z, cam);
+                if (lbl && lbl.depth < 28) {
+                  ctx.fillStyle = en.state === 'Charge' ? '#fecdd3' : '#f5d0fe';
+                  ctx.font = 'bold 12px sans-serif';
+                  ctx.textAlign = 'center';
+                  ctx.fillText(en.state === 'Charge' ? 'COLOSSUS [SLAM!]' : 'COLOSSUS [BOSS]', lbl.sx, lbl.sy);
+                }
+              } else if (en.kind === 'stalker') {
+                const col = en.state === 'Attack' ? '#e11d48' : (en.state === 'Chase' ? '#9333ea' : '#581c87');
+                drawBox(en.x, 0, en.z, 0.56, 1.35, 0.65, col, en.state === 'Attack', cam, 1, '#fda4af');
+                drawBox(en.x, 1.35, en.z, 0.34, 0.3, 0.42, '#090d14', false, cam, 1, '#fb7185');
+                const lbl = project(en.x, 2.05, en.z, cam);
+                if (lbl && lbl.depth < 24) {
+                  const bw = 44;
+                  ctx.fillStyle = 'rgba(0,0,0,0.65)';
+                  ctx.fillRect(lbl.sx - bw * 0.5, lbl.sy - 8, bw, 6);
+                  ctx.fillStyle = '#c084fc';
+                  ctx.fillRect(lbl.sx - bw * 0.5, lbl.sy - 8, bw * (en.hp / en.maxHp), 6);
+                  ctx.fillStyle = '#f5d0fe';
+                  ctx.font = 'bold 11px sans-serif';
+                  ctx.textAlign = 'center';
+                  ctx.fillText(`STALKER [${en.state}]`, lbl.sx, lbl.sy - 12);
+                }
+              } else {
+                const col = en.state === 'Attack' ? '#ef4444' : (en.state === 'Chase' ? '#f97316' : '#84cc16');
+                drawBox(en.x, 0, en.z, 0.72, 1.5, 0.55, col, en.state === 'Attack', cam, 1, '#fee2e2');
+                drawBox(en.x, 1.5, en.z, 0.42, 0.42, 0.42, '#1f2937', false, cam, 1, col);
+                const lbl = project(en.x, 2.25, en.z, cam);
+                if (lbl && lbl.depth < 24) {
+                  const bw = 44;
+                  ctx.fillStyle = 'rgba(0,0,0,0.65)';
+                  ctx.fillRect(lbl.sx - bw * 0.5, lbl.sy - 8, bw, 6);
+                  ctx.fillStyle = '#f43f5e';
+                  ctx.fillRect(lbl.sx - bw * 0.5, lbl.sy - 8, bw * (en.hp / en.maxHp), 6);
+                  ctx.fillStyle = '#fef2f2';
+                  ctx.font = 'bold 11px sans-serif';
+                  ctx.textAlign = 'center';
+                  ctx.fillText(`INFECTED [${en.state}]`, lbl.sx, lbl.sy - 12);
+                }
               }
             },
           });
@@ -1477,13 +1591,30 @@
           }
         }
 
-        // Live Infected enemies
+        // Live enemies (Infected, Stalker, Colossus Boss)
         for (const en of enemies) {
           if (en.state === 'Dead') continue;
-          ctx.fillStyle = en.state === 'Attack' ? '#ef4444' : '#84cc16';
-          ctx.beginPath();
-          ctx.arc(cx + en.x * scale, cy - en.z * scale, 3, 0, Math.PI * 2);
-          ctx.fill();
+          const ex = cx + en.x * scale;
+          const ey = cy - en.z * scale;
+          if (en.kind === 'boss') {
+            ctx.fillStyle = en.state === 'Charge' ? '#f43f5e' : '#e879f9';
+            ctx.beginPath();
+            ctx.arc(ex, ey, 5 + Math.sin(simTime * 6) * 0.9, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          } else if (en.kind === 'stalker') {
+            ctx.fillStyle = en.state === 'Attack' ? '#ef4444' : '#c084fc';
+            ctx.beginPath();
+            ctx.arc(ex, ey, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            ctx.fillStyle = en.state === 'Attack' ? '#ef4444' : '#84cc16';
+            ctx.beginPath();
+            ctx.arc(ex, ey, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
         }
 
         // Player arrow + facing cone
@@ -1629,47 +1760,111 @@
                   nearest.hp = Math.max(0, nearest.hp - TURRET_DAMAGE);
                   turretTracers.push({ x0: s.gx, y0: 1.35, z0: s.gz, x1: nearest.x, y1: 1.0, z1: nearest.z, until: simTime + 0.14 });
                   sfx.turret();
-                  if (nearest.hp <= 0) {
-                    nearest.state = 'Dead';
-                    inv.scrap += 3;
-                    logEvent(`[TURRET] Eliminated ${nearest.name}! (+3 scrap)`, 'ok');
-                    showToast(`Turret killed ${nearest.name} (+3 Scrap)`);
-                  }
+                  if (nearest.hp <= 0) handleEnemyDefeated(nearest, 'Auto-Turret');
                 }
               }
             }
           }
 
-          // Infected AI (Patrol -> Chase -> Attack)
+          // Enemy AI (Infected, fast Ash Stalker, Ashlands Colossus Boss w/ telegraphed Charge->Slam)
           for (const en of enemies) {
             if (en.state === 'Dead') continue;
             const dx = player.x - en.x;
             const dz = player.z - en.z;
             const dist = Math.hypot(dx, dz);
 
+            if (en.kind === 'boss') {
+              const enraged = en.hp <= en.maxHp * 0.5;
+              if (en.state === 'Charge') {
+                en.chargeTimer = (en.chargeTimer ?? 0) + dt;
+                if (en.chargeTimer >= BOSS_CHARGE_SEC) {
+                  en.chargeTimer = 0;
+                  en.lastSlam = simTime;
+                  en.state = 'Chase';
+                  sfx.alarm();
+                  if (dist <= BOSS_SLAM_RADIUS) {
+                    const slamDmg = enraged ? 32 : 24;
+                    player.hp = Math.max(0, player.hp - slamDmg);
+                    logEvent(`[BOSS] Colossus SHOCKWAVE slammed you for ${slamDmg} dmg!`, 'err');
+                    showToast(`Shockwave Slam! (-${slamDmg} HP)`, false);
+                    if (player.hp <= 0) {
+                      player.dead = true;
+                      document.getElementById('deadOverlay').classList.remove('hidden');
+                      logEvent(`[DEATH] Eliminated by ${en.name}`, 'err');
+                    }
+                  } else {
+                    logEvent('[BOSS] Dodged Colossus Shockwave Slam!', 'ok');
+                    showToast('Dodged Shockwave Slam!');
+                  }
+                }
+                continue;
+              }
+
+              const slamReady = simTime - (en.lastSlam ?? -10) >= (enraged ? 3.5 : BOSS_SLAM_COOLDOWN);
+              if (dist <= 6.2 && slamReady && (dist <= 5.2 || en.hp < en.maxHp)) {
+                en.state = 'Charge';
+                en.chargeTimer = 0;
+                sfx.alarm();
+                logEvent('[BOSS] Colossus is charging a Shockwave Slam — DODGE!', 'warn');
+                showToast('Colossus Slam incoming — Dodge!', false);
+              } else if (dist <= 2.6) {
+                en.state = 'Attack';
+                if (simTime - en.lastAtk >= 1.5) {
+                  en.lastAtk = simTime;
+                  const dmg = enraged ? 22 : 16;
+                  player.hp = Math.max(0, player.hp - dmg);
+                  logEvent(`[BOSS] ${en.name} cleaved you for ${dmg} dmg!`, 'err');
+                  showToast(`Colossus hit! (-${dmg} HP)`, false);
+                  if (player.hp <= 0) {
+                    player.dead = true;
+                    document.getElementById('deadOverlay').classList.remove('hidden');
+                    logEvent(`[DEATH] Eliminated by ${en.name}`, 'err');
+                  }
+                }
+              } else if (dist <= 11.5 || en.hp < en.maxHp) {
+                en.state = 'Chase';
+                const spd = enraged ? 2.4 : 1.75;
+                en.x += (dx / (dist || 1)) * spd * dt;
+                en.z += (dz / (dist || 1)) * spd * dt;
+              } else {
+                en.state = 'Patrol';
+                en.phase += dt * 0.35;
+                const tx = en.homeX + Math.cos(en.phase) * 1.6;
+                const tz = en.homeZ + Math.sin(en.phase) * 1.6;
+                en.x += (tx - en.x) * Math.min(1, dt * 1.2);
+                en.z += (tz - en.z) * Math.min(1, dt * 1.2);
+              }
+              continue;
+            }
+
+            const isStalker = en.kind === 'stalker';
+            const aggroRange = isStalker ? 10.5 : 8.5;
+            const chaseSpeed = isStalker ? 3.2 : 2.05;
+            const atkDmg = isStalker ? 16 : 12;
+            const atkCd = isStalker ? 1.15 : 1.4;
+
             if (dist <= 1.9) {
               en.state = 'Attack';
-              if (simTime - en.lastAtk >= 1.4) {
+              if (simTime - en.lastAtk >= atkCd) {
                 en.lastAtk = simTime;
-                player.hp = Math.max(0, player.hp - 12);
-                logEvent(`[AI] ${en.name} hit you for 12 dmg!`, 'err');
-                showToast(`${en.name} attacked! (-12 HP)`, false);
+                player.hp = Math.max(0, player.hp - atkDmg);
+                logEvent(`[AI] ${en.name} hit you for ${atkDmg} dmg!`, 'err');
+                showToast(`${en.name} attacked! (-${atkDmg} HP)`, false);
                 if (player.hp <= 0) {
                   player.dead = true;
                   document.getElementById('deadOverlay').classList.remove('hidden');
                   logEvent(`[DEATH] Eliminated by ${en.name}`, 'err');
                 }
               }
-            } else if (dist <= 8.5 || en.hp < en.maxHp) {
+            } else if (dist <= aggroRange || en.hp < en.maxHp) {
               en.state = 'Chase';
-              const spd = 2.05;
-              en.x += (dx / (dist || 1)) * spd * dt;
-              en.z += (dz / (dist || 1)) * spd * dt;
+              en.x += (dx / (dist || 1)) * chaseSpeed * dt;
+              en.z += (dz / (dist || 1)) * chaseSpeed * dt;
             } else {
               en.state = 'Patrol';
-              en.phase += dt * 0.65;
-              const tx = en.homeX + Math.cos(en.phase) * 2.2;
-              const tz = en.homeZ + Math.sin(en.phase) * 2.2;
+              en.phase += dt * (isStalker ? 0.95 : 0.65);
+              const tx = en.homeX + Math.cos(en.phase) * (isStalker ? 2.8 : 2.2);
+              const tz = en.homeZ + Math.sin(en.phase) * (isStalker ? 2.8 : 2.2);
               en.x += (tx - en.x) * Math.min(1, dt * 1.6);
               en.z += (tz - en.z) * Math.min(1, dt * 1.6);
             }
