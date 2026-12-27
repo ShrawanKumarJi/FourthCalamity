@@ -1,64 +1,41 @@
 # FOURTH CALAMITY
 
-> Persistent-world, third-person sci-fi survival MMO built with **Unreal Engine 5.5** (C++ & Blueprints), **TypeScript/NestJS**, **PostgreSQL**, and **Redis**.
+> Persistent-world, third-person sci-fi survival MMO built with **Unreal Engine 5.5** (C++ & Blueprints), a **TypeScript/NestJS + PostgreSQL 16 + Redis 7** backend, an offline **3D browser prototype & Admin Dashboard**, and a **low-spec Godot 4** starter client.
 
-## Production Decisions
+## What's Inside (Merged on `main` via PRs #1–#6)
 
-| Decision | Specification |
-| :--- | :--- |
-| Engine | Unreal Engine 5.5 (locked) |
-| Platform | Windows PC first (consoles later) |
-| Genre | Persistent open-world sci-fi survival MMO |
-| Visual Direction | Realistic AAA sci-fi |
-| Programming | C++ (core & networking) + Blueprints (designer workflows) |
-| Networking | Server-authoritative dedicated servers (target 32 players/instance initially) |
-| Backend | TypeScript + NestJS, PostgreSQL, Redis, Docker |
-| Starter Map | `LV_Ashlands_Prototype` |
-
-## Repository Structure
-
-```text
-FourthCalamity/
-├── Config/                  # UE 5.5 engine, game, input, and scalability configs
-├── Content/                 # Unreal assets (Characters, Enemies, Environment, Maps, UI...)
-├── Source/FourthCalamity/   # UE 5.5 C++ gameplay module & server/client/editor targets
-├── Backend/                 # NestJS persistence API, SQL migrations, Docker Compose & tests
-├── Documentation/           # GDD, Story, Mechanics, World, Architecture, Multiplayer, DB, Standards
-├── Tests/                   # Test plans and automated UE test directories
-├── Build/                   # Packaging scripts and build output target
-└── .agent/                  # AI agent rules and 10-agent role definitions
-```
+| Component | Path | Status |
+| :--- | :--- | :--- |
+| **UE 5.5 C++ Project** | `FourthCalamity.uproject`, `Source/FourthCalamity/`, `Config/` | **49 C++ files** (static checks passing in CI; compile on UE 5.5 Windows PC) |
+| **Backend Persistence API** | `Backend/` | **31 REST endpoints**, 4 SQL migrations (`001`–`004`), Docker Compose, `8/8` unit tests + live Postgres/Redis integration tests **green** |
+| **GitHub Actions CI** | `.github/workflows/ci.yml` | Automated UE 5.5 static checks + Backend build/unit/integration tests on every push/PR |
+| **Offline 3D Prototype** | `Prototype/index.html` | Zero-dependency, playable right now on any laptop (survival, gathering, crafting, 2m grid building, Calamity Shield, Radiation Storms, `Infected` AI, Save/Load, optional Live API sync) |
+| **World Ops Admin Dashboard** | `Prototype/admin.html` | Live KPI telemetry, Redis shard directory, Calamity event triggers, immutable ledger (with Demo Mode) |
+| **Low-Spec Godot 4 Client** | `Clients/Godot4/` | OpenGL 3 Compatibility starter (`~100 MB` engine) for **4 GB RAM / 1 GB VRAM** laptops |
+| **Docs & AI Agent Specs** | `Documentation/`, `.agent/` | Full GDD, story, world design, API reference, dedicated server guide, 5 rules & 11 agent role files |
+| **Packaging & QA** | `Build/`, `Tests/` | Windows client, dedicated server, 2-client test PowerShell scripts + Phase 1 QA matrix |
 
 ## Quick Start
 
-### 1. Backend Service Stack (Linux / Docker / Windows)
+### 1. Play Immediately (Zero Install — Any Laptop)
+Double-click [`Prototype/index.html`](Prototype/index.html) (or [`Prototype/admin.html`](Prototype/admin.html) for the World Ops dashboard). Works 100% offline.
 
+### 2. Run the Backend Stack (Docker Compose)
 ```bash
 cd Backend
 cp .env.example .env
-docker compose up -d postgres redis
-npm install
-npm run build
-npm test
-npm run start:dev
+docker compose up -d --build --wait
+npm install && npm run build && npm test
+RUN_INTEGRATION_TESTS=1 npm run test:integration
 ```
+Full endpoint list: [Documentation/API_REFERENCE.md](Documentation/API_REFERENCE.md).
 
-Health check: `GET http://localhost:3000/api/health`
+### 3. Low-Spec Native Engine (`Clients/Godot4/`)
+Open `Clients/Godot4/project.godot` in **Godot 4.3+** and press `F5`. See [Clients/Godot4/README.md](Clients/Godot4/README.md).
 
-### 2. Unreal Engine 5.5 Project (Windows PC)
-
-> **Note:** Unreal Engine 5.5 compilation and editor launch require a Windows 10/11 64-bit PC with UE 5.5, Visual Studio 2022 (Game Development with C++ workload), and a DirectX 12 GPU. The UE 5.5 C++ files in this repository are **scaffolded for UE 5.5** and must be compiled on Windows before opening the editor.
-
-1. Install **Unreal Engine 5.5** via Epic Games Launcher and **Visual Studio 2022** with the *Game development with C++* workload.
-2. Right-click `FourthCalamity.uproject` → **Generate Visual Studio project files**.
-3. Open `FourthCalamity.sln`, set configuration to **Development Editor** (`Win64`), and build `FourthCalamityEditor`.
-4. Launch `FourthCalamity.uproject` and create the `LV_Ashlands_Prototype` level under `Content/Maps/`.
-5. For dedicated server builds (requires source-built UE 5.5 engine), select **Development Server** and build `FourthCalamityServer`.
-
-See [Documentation/BUILD_AND_SETUP.md](Documentation/BUILD_AND_SETUP.md) for full details.
+### 4. Unreal Engine 5.5 Project (Windows PC / Cloud GPU)
+Requires UE 5.5, Visual Studio 2022 (*Game development with C++*), and a DX12 SM6 GPU (`16–32 GB RAM` recommended). See [Documentation/BUILD_AND_SETUP.md](Documentation/BUILD_AND_SETUP.md) and [Documentation/DEDICATED_SERVER_GUIDE.md](Documentation/DEDICATED_SERVER_GUIDE.md).
 
 ## Branch Strategy
-
-- `main` — stable baseline
-- `develop` — active integration branch (all Phase 1 tasks branch from and merge here)
-- `feat/<task-id>-<short-name>` — individual task branches / worktrees
+- `main` — stable, CI-verified releases
+- `develop` — active integration branch (PRs merge into `main`)
