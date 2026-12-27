@@ -2,6 +2,7 @@
 
 #include "Survival/FCSurvivalComponent.h"
 #include "Survival/FCHealthComponent.h"
+#include "World/FCFactionComponent.h"
 #include "Engine/World.h"
 #include "Net/UnrealNetwork.h"
 #include "TimerManager.h"
@@ -60,8 +61,10 @@ void UFCSurvivalComponent::UpdateSurvival()
 	Hydration = FMath::Clamp(Hydration - HydrationDrainPerTick, 0.0f, 100.0f);
 	Stamina = FMath::Clamp(Stamina + StaminaRegenPerTick, 0.0f, 100.0f);
 
+	const UFCFactionComponent* Faction = OwnerActor->FindComponentByClass<UFCFactionComponent>();
+	const float RadMult = Faction ? Faction->GetRadiationMultiplier() : 1.0f;
 	const float NetRadiationDelta = (ActiveRadiationExposurePerTick > 0.0f)
-		? ActiveRadiationExposurePerTick
+		? (ActiveRadiationExposurePerTick * RadMult)
 		: -PassiveRadiationDecayPerTick;
 	Radiation = FMath::Clamp(Radiation + NetRadiationDelta, 0.0f, 100.0f);
 

@@ -79,3 +79,8 @@ All notable changes merged into `main` on [ShrawanKumarJi/FourthCalamity](https:
   - Added **`UFCFactionComponent`** (`World/FCFactionComponent.h/.cpp`): `EFCFaction` (4 GDD factions), validated `Server_SelectFaction` RPC, active perk getters (`+5.0f` dmg, `0.7f` RAD, `+1` scrap, `1.25f` XP)
   - Added **`UFCStoryProgressionComponent`** (`World/FCStoryProgressionComponent.h/.cpp`): `Prologue → Ch 6`, `EFCEndingChoice` (3 endings), validated `Server_ChooseEnding` RPC (`+250` base XP on first choice), `GetSurvivorRank()` (`Survivor → Architect`)
   - Added `"World/"` to local `#include` validation in `.github/workflows/ci.yml` (`55` total C++ files)
+- **PR #21 (Phase 21 UE 5.5 Gameplay Wiring — Faction Perks & Story Hooks):**
+  - Attached **`UFCFactionComponent`** and **`UFCStoryProgressionComponent`** subobjects + Blueprint-pure getters onto **`AFCPlayerCharacter`**
+  - Wired **Genesis Collective** radiation multiplier (`0.7x`) into `UFCSurvivalComponent::UpdateSurvival()`
+  - Wired **Outlanders** scrap bonus (`+1` for `scrap_metal`) and `RecordHarvest(1)` into `AFCResourceNode::Interact_Implementation()`
+  - Wired **Vanguard** weapon damage bonus (`+5.0f`) into `AFCWeaponBase::Server_Fire_Implementation()`

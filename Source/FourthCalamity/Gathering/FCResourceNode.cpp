@@ -2,6 +2,8 @@
 
 #include "Gathering/FCResourceNode.h"
 #include "Inventory/FCInventoryComponent.h"
+#include "World/FCFactionComponent.h"
+#include "World/FCStoryProgressionComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
 #include "Net/UnrealNetwork.h"
@@ -60,21 +62,35 @@ bool AFCResourceNode::Interact_Implementation(AActor* Interactor)
 		return false;
 	}
 
+	int32 TotalYield = YieldPerHarvest;
+	if (ResourceId == TEXT("scrap_metal"))
+	{
+		if (const UFCFactionComponent* Faction = Interactor->FindComponentByClass<UFCFactionComponent>())
+		{
+			TotalYield += Faction->GetScrapHarvestBonus();
+		}
+	}
+
 	if (UFCInventoryComponent* Inventory = Interactor->FindComponentByClass<UFCInventoryComponent>())
 	{
-		if (!Inventory->AddItem(ResourceId, YieldPerHarvest))
+		if (!Inventory->AddItem(ResourceId, TotalYield))
 		{
 			UE_LOG(LogFourthCalamity, Verbose, TEXT("Harvest rejected: '%s' inventory has no room for %d x %s."),
-				*Interactor->GetName(), YieldPerHarvest, *ResourceId.ToString());
+				*Interactor->GetName(), TotalYield, *ResourceId.ToString());
 			return false;
 		}
 	}
 
+	if (UFCStoryProgressionComponent* Story = Interactor->FindComponentByClass<UFCStoryProgressionComponent>())
+	{
+		Story->RecordHarvest(1);
+	}
+
 	RemainingHarvests = FMath::Max(0, RemainingHarvests - 1);
 	UE_LOG(LogFourthCalamity, Log, TEXT("Resource '%s' harvested by '%s': +%d %s (%d remaining)"),
-		*GetName(), *Interactor->GetName(), YieldPerHarvest, *ResourceId.ToString(), RemainingHarvests);
+		*GetName(), *Interactor->GetName(), TotalYield, *ResourceId.ToString(), RemainingHarvests);
 
-	OnResourceHarvested.Broadcast(Interactor, ResourceId, YieldPerHarvest);
+	OnResourceHarvested.Broadcast(Interactor, ResourceId, TotalYield);
 	BP_OnHarvested(Interactor, RemainingHarvests);
 
 	if (RemainingHarvests == 0)

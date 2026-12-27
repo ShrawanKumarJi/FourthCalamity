@@ -8,6 +8,8 @@
 #include "Inventory/FCInventoryComponent.h"
 #include "Crafting/FCCraftingComponent.h"
 #include "Building/FCBuildingComponent.h"
+#include "World/FCFactionComponent.h"
+#include "World/FCStoryProgressionComponent.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/SpringArmComponent.h"
 #include "EnhancedInputComponent.h"
@@ -41,6 +43,8 @@ AFCPlayerCharacter::AFCPlayerCharacter(const FObjectInitializer& ObjectInitializ
 	InventoryComponent = CreateDefaultSubobject<UFCInventoryComponent>(TEXT("InventoryComponent"));
 	CraftingComponent = CreateDefaultSubobject<UFCCraftingComponent>(TEXT("CraftingComponent"));
 	BuildingComponent = CreateDefaultSubobject<UFCBuildingComponent>(TEXT("BuildingComponent"));
+	FactionComponent = CreateDefaultSubobject<UFCFactionComponent>(TEXT("FactionComponent"));
+	StoryProgressionComponent = CreateDefaultSubobject<UFCStoryProgressionComponent>(TEXT("StoryProgressionComponent"));
 }
 
 void AFCPlayerCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
