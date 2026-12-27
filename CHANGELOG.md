@@ -62,3 +62,7 @@ All notable changes merged into `main` on [ShrawanKumarJi/FourthCalamity](https:
   - Added 4 selectable GDD factions with active perks (**The Vanguard** `+5` dmg, **Genesis Collective** `-30%` RAD, **The Outlanders** `+1` scrap/harvest, **The Ascended** `+25%` XP)
   - Added claimable **Territory Relay Flags** (`rust_district`, `metro_hub`) awarding `+100 XP` on first capture with faction-colored beacons & radar triangles
   - Added second playable subterranean region (**Broken Metro — Sector 4**) accessible via **`METRO PORTAL`** / **`SURFACE LIFT`**, sheltered from surface storms, with high-yield scrap nodes, 2 `Metro Stalkers`, and region-scoped base structures/power grid
+- **PR #17 (Phase 17 Main Story Mission Tracker & The Convergence 3-Ending Finale):**
+  - Added **Main Story Progression** panel tracking all 7 GDD chapters (**Prologue: Awakening** → **Ch 6: The Truth**, `+40 XP` per milestone, persisted in Save/Load v2 with backward-compatible defaults)
+  - Added **`CONVERGENCE RIFT`** portal in Broken Metro leading to the 3rd endgame region (**The Convergence**): cosmic violet sky/grid, pulsing **`SILENT CORE NEXUS`** ground ring, **`CONVERGENCE RADAR`** minimap label, `Calamity Alloy` & `Convergence Injector` nodes, **`Convergence Sentinel`**, and **`METRO LIFT`** return portal
+  - Added **Chapter 6 3-Ending Finale Modal** (**Preserve Humanity**, **Adapt Biology**, **Cooperate**), awarding `+250 XP` on first selection with **Continue Exploring** and **Play Again** actions
