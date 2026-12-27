@@ -58,3 +58,7 @@ All notable changes merged into `main` on [ShrawanKumarJi/FourthCalamity](https:
   - Added fast **Ash Stalker** ambush hunter (`60 HP`, `3.2 m/s`, `10.5 m` aggro, `+5 Scrap`, `+30 XP`)
   - Added towering **Ashlands Colossus** World Boss (`320 HP`) with glowing **magenta Weak-Point Core (`1.6×` crit)**, dynamic Boss Health Bar HUD, dodgable **`Charge → Shockwave Slam`** (`4.8 m` warning ring), and **`Enraged`** phase below `50%` HP
   - Added Tier-5 **Calamity Core** drop (`+15 Scrap, +1 Core, +150 XP`) and **Overcharged Pulse** crafting upgrade (`4 Scrap + 1 Core → +15` permanent weapon damage, persisted in Save/Load v2)
+- **PR #16 (Phase 16 Factions, Territory Relays & Broken Metro Portal):**
+  - Added 4 selectable GDD factions with active perks (**The Vanguard** `+5` dmg, **Genesis Collective** `-30%` RAD, **The Outlanders** `+1` scrap/harvest, **The Ascended** `+25%` XP)
+  - Added claimable **Territory Relay Flags** (`rust_district`, `metro_hub`) awarding `+100 XP` on first capture with faction-colored beacons & radar triangles
+  - Added second playable subterranean region (**Broken Metro — Sector 4**) accessible via **`METRO PORTAL`** / **`SURFACE LIFT`**, sheltered from surface storms, with high-yield scrap nodes, 2 `Metro Stalkers`, and region-scoped base structures/power grid
