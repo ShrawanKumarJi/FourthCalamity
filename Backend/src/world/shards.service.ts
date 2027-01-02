@@ -11,9 +11,22 @@ export interface ShardHeartbeat {
   updatedAt?: string;
 }
 
+export interface PlayerPresence {
+  shardId: string;
+  characterId: string;
+  displayName: string;
+  regionId: string;
+  factionId: string;
+  x: number;
+  y: number;
+  z: number;
+  updatedAt?: string;
+}
+
 @Injectable()
 export class ShardsService {
   private readonly shardTtl = Number(process.env.SHARD_TTL_SECONDS ?? 30);
+  private readonly presenceTtl = Number(process.env.PRESENCE_TTL_SECONDS ?? 15);
 
   constructor(private readonly redis: RedisService) {}
 
@@ -38,6 +51,36 @@ export class ShardsService {
         active.push(data);
       } else {
         await this.redis.removeFromSet(setKey, shardId);
+      }
+    }
+
+    return active;
+  }
+
+  async upsertPresence(payload: PlayerPresence): Promise<PlayerPresence> {
+    const entry: PlayerPresence = {
+      ...payload,
+      updatedAt: new Date().toISOString(),
+    };
+    const key = `presence:${payload.shardId}:${payload.characterId}`;
+    await this.redis.setJson(key, entry, this.presenceTtl);
+    await this.redis.addToSet(`presence:members:${payload.shardId}`, payload.characterId);
+    return entry;
+  }
+
+  async listPresence(shardId: string, regionId?: string): Promise<PlayerPresence[]> {
+    const setKey = `presence:members:${shardId}`;
+    const characterIds = await this.redis.getSetMembers(setKey);
+    const active: PlayerPresence[] = [];
+
+    for (const characterId of characterIds) {
+      const entry = await this.redis.getJson<PlayerPresence>(`presence:${shardId}:${characterId}`);
+      if (!entry) {
+        await this.redis.removeFromSet(setKey, characterId);
+        continue;
+      }
+      if (!regionId || entry.regionId === regionId) {
+        active.push(entry);
       }
     }
 

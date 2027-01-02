@@ -481,3 +481,53 @@ describe('JwtVerifier & AuthService.exchangeIdToken', () => {
     }
   });
 });
+
+describe('ShardsService presence', () => {
+  it('stores presence in Redis, filters by region, and prunes expired members', async () => {
+    const kv = new Map<string, unknown>();
+    const sets = new Map<string, Set<string>>();
+    const removed: string[] = [];
+    const redis = {
+      setJson: async (k: string, v: unknown) => { kv.set(k, v); },
+      getJson: async (k: string) => (kv.has(k) ? kv.get(k) : null),
+      addToSet: async (k: string, m: string) => {
+        if (!sets.has(k)) sets.set(k, new Set());
+        sets.get(k)!.add(m);
+      },
+      getSetMembers: async (k: string) => Array.from(sets.get(k) ?? []),
+      removeFromSet: async (k: string, m: string) => {
+        sets.get(k)?.delete(m);
+        removed.push(m);
+      },
+    } as unknown as RedisService;
+
+    const { ShardsService } = await import('../src/world/shards.service');
+    const svc = new ShardsService(redis);
+    await svc.upsertPresence({
+      shardId: 'ashlands-local',
+      characterId: 'char-1',
+      displayName: 'Runner-1',
+      regionId: 'ashlands',
+      factionId: 'vanguard',
+      x: 1, y: 0, z: 2,
+    });
+    await svc.upsertPresence({
+      shardId: 'ashlands-local',
+      characterId: 'char-2',
+      displayName: 'Runner-2',
+      regionId: 'broken_metro',
+      factionId: 'genesis',
+      x: 3, y: 0, z: 4,
+    });
+    // Simulate expired char-3 remaining in the member set
+    sets.get('presence:members:ashlands-local')!.add('char-3');
+
+    const ashlandsOnly = await svc.listPresence('ashlands-local', 'ashlands');
+    assert.equal(ashlandsOnly.length, 1);
+    assert.equal(ashlandsOnly[0].characterId, 'char-1');
+    assert.deepEqual(removed, ['char-3']);
+
+    const allActive = await svc.listPresence('ashlands-local');
+    assert.equal(allActive.length, 2);
+  });
+});
