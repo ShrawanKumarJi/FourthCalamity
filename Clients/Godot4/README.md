@@ -11,18 +11,19 @@ A lightweight native **Godot 4.3+ (`gl_compatibility` / OpenGL 3)** client tailo
 | Key | Action |
 | :--- | :--- |
 | `WASD` / Mouse / `Space` | Move / Look / Jump (`Esc` frees cursor) |
-| `E` | Harvest resource node or scan yellow **Discovery Beacon** (`+50 XP`) |
+| `E` | Harvest node, scan **Discovery Beacon** (`+50 XP`), claim **Territory Relay** (`+100 XP`), enter **Region Portal**, or open **Silent Core Nexus** (`1/2/3` endings) |
 | `C` / `V` / `Y` / `H` *(outside Build)* | Craft **Shield** / **Solar** (`+10 kW`) / **Turret** (`-3 kW`) / **Hydro** (`-2 kW`) |
 | `B` | Toggle `2 m` grid Build Mode (`Z` Floor, `X` Wall, `C` Shield, `V` Solar, `Y` Turret, `H` Hydro, `F` place) |
 | `J` | Cycle **Faction Allegiance** (`The Vanguard` `+5 Dmg`, `Genesis Collective` `-30% RAD`, `The Outlanders` `+1 Scrap`, `The Ascended` `+25% XP`) |
 | `G` / `T` | Fire Pulse Pistol (`25` dmg, `+5` Vanguard, `+15` per Overcharge) / Reload (`12/12`) |
 | `U` | Craft **Overcharged Pulse** (`4 Scrap + 1 Calamity Core → +15` perm damage) |
-| `1` / `2` / `3` | Consume Ration / Water / Anti-Rad |
-| `K` / `L` | Save / Load local state (`v2`: `user://fourth_calamity_save.json` — vitals, XP/rank, faction, story chapters, inventory, discoveries, structures) |
+| `1` / `2` / `3` | Consume Ration / Water / Anti-Rad *(or choose **Preserve / Adapt / Cooperate** at the Nexus)* |
+| `K` / `L` | Save / Load local state (`v3`: `user://fourth_calamity_save.json` — vitals, XP/rank, faction, region, relays, ending, story chapters, inventory, discoveries, structures) |
 | `O` | Sync survival vitals, unlocked discoveries, & **Redis shard presence** (`Co-op N` HUD readout) to `Backend/` API (`http://127.0.0.1:3000/api`) |
 
 ## Included Scripts
-- `scripts/player_controller.gd` — Full vertical slice controller (interaction, discovery XP/Rank, **4 Factions w/ perks**, **Story Tracker `Prologue → Ch 4`**, crafting, **Overcharged Pulse `[U]`**, Boss HUD readout, building, combat, storms, **v2 local save/load**)
+- `scripts/player_controller.gd` — Full vertical slice controller (interaction, discovery XP/Rank, **4 Factions w/ perks**, **3 Regions**, **Story Tracker `Prologue → Ch 6`**, **3 Endings**, crafting, **Overcharged Pulse `[U]`**, Boss HUD readout, building, combat, storms, **v3 local save/load**)
+- `scripts/world_landmark.gd` — Runtime interactable **Territory Relays** (`rust_district`, `metro_hub`), **Region Portals** (`ashlands ↔ broken_metro ↔ convergence`), and **Silent Core Nexus**
 - `scripts/survival_system.gd` — Health, Stamina, Hunger, Hydration, Radiation, **powered** Calamity Shield check
 - `scripts/resource_node.gd` — Finite harvests, depletion hide, timed respawn
 - `scripts/discovery_node.gd` — One-time lore/research beacon matching `Backend/` seeded `log_shelter_zero` (`+50 XP`)

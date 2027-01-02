@@ -34,7 +34,16 @@ const STORY_CHAPTERS: Array[Dictionary] = [
 	{"id": "ch2", "title": "Ch 2: Place 2 base structures"},
 	{"id": "ch3", "title": "Ch 3: Build a powered Solar/Shield"},
 	{"id": "ch4", "title": "Ch 4: Defeat an Infected"},
+	{"id": "ch5", "title": "Ch 5: Claim relay & enter Rift"},
+	{"id": "ch6", "title": "Ch 6: Choose fate at Nexus"},
 ]
+
+const FACTION_COLORS: Dictionary = {
+	"vanguard":   Color(0.98, 0.44, 0.52, 1.0),
+	"genesis":    Color(0.20, 0.83, 0.60, 1.0),
+	"outlanders": Color(0.98, 0.80, 0.08, 1.0),
+	"ascended":   Color(0.91, 0.47, 0.98, 1.0),
+}
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _last_interact_time: float = -10.0
@@ -49,6 +58,12 @@ var _faction_idx: int = 0
 var _harvested: int = 0
 var _kills: int = 0
 var _completed_chapters: Array[String] = []
+var _current_region: String = "ashlands"
+var _claimed_relays: Dictionary = {}
+var _visited_convergence: bool = false
+var _ending_id: String = ""
+var _ending_prompt_open: bool = false
+var _landmarks: Array[WorldLandmark] = []
 var _peer_count: int = 1
 var _api_status: String = "Offline"
 
@@ -89,18 +104,78 @@ func _evaluate_story() -> void:
 		"ch2": building.placed.size() >= 2,
 		"ch3": has_power_piece and bool(building.get_power_grid()["powered"]),
 		"ch4": _kills >= 1,
+		"ch5": _claimed_relays.size() >= 1 and _visited_convergence,
+		"ch6": not _ending_id.is_empty(),
 	}
 	for ch in STORY_CHAPTERS:
 		var cid: String = str(ch["id"])
 		if bool(checks.get(cid, false)) and not _completed_chapters.has(cid):
 			_completed_chapters.append(cid)
-			_award_xp(40)
+			if cid != "ch6":
+				_award_xp(40)
 
 func _active_story_label() -> String:
 	for ch in STORY_CHAPTERS:
 		if not _completed_chapters.has(str(ch["id"])):
 			return str(ch["title"])
-	return "All vertical-slice chapters complete!"
+	return "Ending: %s" % _ending_id.to_upper() if not _ending_id.is_empty() else "All chapters complete!"
+
+func _spawn_world_landmarks() -> void:
+	var root := get_parent()
+	if root == null:
+		return
+	var defs: Array[Dictionary] = [
+		{"kind": "relay",  "region": "ashlands",     "label": "Rust Relay Flag",        "zone": "rust_district", "pos": Vector3(6.0, 0.0, -5.0),  "color": Color(0.98, 0.44, 0.52)},
+		{"kind": "portal", "region": "ashlands",     "label": "METRO PORTAL",           "target": "broken_metro", "spawn": Vector3(0.0, 1.0, 3.0), "pos": Vector3(-7.5, 0.0, -4.0), "color": Color(0.02, 0.71, 0.83)},
+		{"kind": "portal", "region": "broken_metro", "label": "SURFACE LIFT",           "target": "ashlands",     "spawn": Vector3(-5.0, 1.0, -4.0), "pos": Vector3(0.0, 0.0, 6.0), "color": Color(0.22, 0.74, 0.97)},
+		{"kind": "relay",  "region": "broken_metro", "label": "Metro Hub Relay",        "zone": "metro_hub",     "pos": Vector3(-4.5, 0.0, -3.5), "color": Color(0.20, 0.83, 0.60)},
+		{"kind": "portal", "region": "broken_metro", "label": "CONVERGENCE RIFT",       "target": "convergence",  "spawn": Vector3(0.0, 1.0, 4.5), "pos": Vector3(7.0, 0.0, -5.0), "color": Color(0.91, 0.47, 0.98)},
+		{"kind": "portal", "region": "convergence",  "label": "METRO LIFT",             "target": "broken_metro", "spawn": Vector3(5.0, 1.0, -4.0), "pos": Vector3(0.0, 0.0, 6.0), "color": Color(0.02, 0.71, 0.83)},
+		{"kind": "nexus",  "region": "convergence",  "label": "SILENT CORE NEXUS",      "pos": Vector3(0.0, 0.0, -6.5), "color": Color(0.94, 0.67, 0.99)},
+	]
+	for d in defs:
+		var lm := WorldLandmark.new()
+		lm.landmark_kind = str(d["kind"])
+		lm.region_id = str(d["region"])
+		lm.landmark_label = str(d["label"])
+		lm.zone_id = str(d.get("zone", ""))
+		lm.target_region = str(d.get("target", ""))
+		lm.spawn_pos = d.get("spawn", Vector3(0.0, 1.0, 4.0))
+		lm.base_color = d["color"]
+		lm.position = d["pos"]
+		root.add_child.call_deferred(lm)
+		_landmarks.append(lm)
+	_apply_region_visibility()
+
+func _apply_region_visibility() -> void:
+	for lm in _landmarks:
+		if is_instance_valid(lm):
+			lm.set_region_active(_current_region)
+			if lm.landmark_kind == "relay" and _claimed_relays.has(lm.zone_id):
+				var owner_id := str(_claimed_relays[lm.zone_id])
+				if FACTION_COLORS.has(owner_id):
+					lm.set_tint(FACTION_COLORS[owner_id])
+
+func _switch_region(target_region: String, dest_pos: Vector3) -> void:
+	_current_region = target_region
+	global_position = dest_pos
+	_ending_prompt_open = false
+	if target_region == "convergence":
+		_visited_convergence = true
+	_apply_region_visibility()
+	_api_status = "REG:" + target_region.to_upper()
+	_evaluate_story()
+	_refresh_hud()
+
+func _choose_ending(choice_id: String) -> void:
+	var first := _ending_id.is_empty()
+	_ending_id = choice_id
+	_ending_prompt_open = false
+	if first:
+		_award_xp(250)
+	_api_status = "END:" + choice_id.to_upper()
+	_evaluate_story()
+	_refresh_hud()
 
 func _ready() -> void:
 	add_to_group("player")
@@ -121,6 +196,7 @@ func _ready() -> void:
 				_evaluate_story()
 				_refresh_hud()
 			)
+	_spawn_world_landmarks()
 	_refresh_hud()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -129,7 +205,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		camera.rotate_x(-event.relative.y * mouse_sensitivity)
 		camera.rotation.x = clampf(camera.rotation.x, -1.1, 1.1)
 	elif event.is_action_pressed("ui_cancel"):
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
+		if _ending_prompt_open:
+			_ending_prompt_open = false
+			_refresh_hud()
+		else:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED else Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed("interact"):
 		_try_interact()
 	elif event.is_action_pressed("build_toggle"):
@@ -152,7 +232,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		_ammo = mag_size
 		_refresh_hud()
 	elif event is InputEventKey and event.pressed and not event.echo:
-		if event.physical_keycode == KEY_1 and inventory.remove_item("ration_pack", 1):
+		if _ending_prompt_open and event.physical_keycode == KEY_1:
+			_choose_ending("preserve")
+		elif _ending_prompt_open and event.physical_keycode == KEY_2:
+			_choose_ending("adapt")
+		elif _ending_prompt_open and event.physical_keycode == KEY_3:
+			_choose_ending("cooperate")
+		elif event.physical_keycode == KEY_1 and inventory.remove_item("ration_pack", 1):
 			survival.consume_food(30.0)
 		elif event.physical_keycode == KEY_2 and inventory.remove_item("purified_water", 1):
 			survival.consume_water(35.0)
@@ -215,15 +301,19 @@ func _update_storm_and_shield(delta: float) -> void:
 	if _storm_timer >= 45.0:
 		_storm_timer = 0.0
 		_storm_active = not _storm_active
-	survival.is_shielded = building.is_point_shielded(global_position)
-	var base_rad: float = 6.0 if (_storm_active and not survival.is_shielded) else 0.0
+	survival.is_shielded = building.is_point_shielded(global_position) or _current_region != "ashlands"
+	var base_rad: float = 6.0 if (_storm_active and not survival.is_shielded and _current_region == "ashlands") else 0.0
 	survival.radiation_exposure_per_tick = base_rad * (0.7 if _get_faction_id() == "genesis" else 1.0)
 
 func _update_interaction_target() -> void:
+	if _ending_prompt_open:
+		prompt_label.text = "[SILENT CORE NEXUS] [1] Preserve Humanity  |  [2] Adapt Biology  |  [3] Cooperate  |  [Esc] Cancel"
+		prompt_label.visible = true
+		return
 	_current_target = null
 	if not building.build_mode and interact_ray.is_colliding():
 		var collider := interact_ray.get_collider()
-		if (collider is ResourceNode or collider is DiscoveryNode) and collider.can_interact():
+		if (collider is ResourceNode or collider is DiscoveryNode or collider is WorldLandmark) and collider.can_interact():
 			_current_target = collider
 			prompt_label.text = collider.get_prompt_text()
 			prompt_label.visible = true
@@ -242,7 +332,26 @@ func _try_interact() -> void:
 	var res: Dictionary = _current_target.interact()
 	if not res.get("ok", false):
 		return
-	if _current_target is DiscoveryNode:
+	if _current_target is WorldLandmark:
+		var kind := str(res.get("kind", ""))
+		if kind == "portal":
+			_switch_region(str(res.get("target_region", "ashlands")), res.get("spawn_pos", Vector3(0.0, 1.0, 3.0)))
+			return
+		elif kind == "nexus":
+			_ending_prompt_open = true
+			_refresh_hud()
+			return
+		elif kind == "relay":
+			var zid := str(res.get("zone_id", ""))
+			var fac_id := _get_faction_id()
+			var first_claim := not _claimed_relays.has(zid)
+			_claimed_relays[zid] = fac_id
+			if FACTION_COLORS.has(fac_id):
+				_current_target.set_tint(FACTION_COLORS[fac_id])
+			if first_claim:
+				_award_xp(100)
+			_api_status = "RELAY:" + zid.to_upper()
+	elif _current_target is DiscoveryNode:
 		var disc_id := str(res.get("discovery_id", ""))
 		_award_xp(int(res.get("xp_reward", 0)))
 		if not disc_id.is_empty() and not _discovered_ids.has(disc_id):
@@ -276,7 +385,7 @@ func receive_enemy_damage(amount: float) -> void:
 
 func _save_local() -> void:
 	var data := {
-		"version": 2,
+		"version": 3,
 		"pos": {"x": global_position.x, "y": global_position.y, "z": global_position.z},
 		"yaw": rotation.y,
 		"xp": _xp,
@@ -284,6 +393,10 @@ func _save_local() -> void:
 		"faction_idx": _faction_idx,
 		"harvested": _harvested,
 		"kills": _kills,
+		"current_region": _current_region,
+		"claimed_relays": _claimed_relays,
+		"visited_convergence": _visited_convergence,
+		"ending_id": _ending_id,
 		"completed_chapters": _completed_chapters,
 		"discovered_ids": _discovered_ids,
 		"survival": {
@@ -302,7 +415,7 @@ func _save_local() -> void:
 		return
 	file.store_string(JSON.stringify(data))
 	file.close()
-	_api_status = "SAVED:v2"
+	_api_status = "SAVED:v3"
 
 func _load_local() -> void:
 	if not FileAccess.file_exists(SAVE_PATH):
@@ -325,6 +438,11 @@ func _load_local() -> void:
 	_faction_idx = int(parsed.get("faction_idx", 0)) % FACTIONS.size()
 	_harvested = int(parsed.get("harvested", 0))
 	_kills = int(parsed.get("kills", 0))
+	_current_region = str(parsed.get("current_region", "ashlands"))
+	_claimed_relays = parsed.get("claimed_relays", {}).duplicate()
+	_visited_convergence = bool(parsed.get("visited_convergence", false))
+	_ending_id = str(parsed.get("ending_id", ""))
+	_ending_prompt_open = false
 	_completed_chapters.clear()
 	var raw_ch: Array = parsed.get("completed_chapters", [])
 	for c in raw_ch:
@@ -347,6 +465,7 @@ func _load_local() -> void:
 			beacon.mark_discovered_silent()
 	var structs: Array = parsed.get("structures", [])
 	building.load_structures(structs)
+	_apply_region_visibility()
 	_api_status = "LOADED"
 
 func _on_stats_changed(_hp: float, _s: float, _hun: float, _hyd: float, _rad: float) -> void:
@@ -359,26 +478,26 @@ func _sync_to_backend() -> void:
 	if backend.account_id.is_empty():
 		backend.dev_login("godot-lowspec-user")
 	elif backend.character_id.is_empty():
-		backend.create_character("AshlandsNomad", "ashlands")
+		backend.create_character("AshlandsNomad", _current_region)
 	else:
 		backend.save_character_state(global_position, survival)
-		backend.send_presence(global_position, _get_faction_id())
-		backend.fetch_presence()
+		backend.send_presence(global_position, _get_faction_id(), _current_region)
+		backend.fetch_presence("ashlands-local", _current_region)
 
 func _on_backend_response(endpoint: String, ok: bool, data: Variant) -> void:
 	if ok and endpoint == "/auth/dev-login":
-		backend.create_character("AshlandsNomad", "ashlands")
+		backend.create_character("AshlandsNomad", _current_region)
 	elif ok and endpoint == "/characters":
 		backend.save_character_state(global_position, survival)
-		backend.send_presence(global_position, _get_faction_id())
-		backend.fetch_presence()
+		backend.send_presence(global_position, _get_faction_id(), _current_region)
+		backend.fetch_presence("ashlands-local", _current_region)
 	elif ok and endpoint.contains("/presence") and data is Array:
 		_peer_count = maxi(1, data.size())
 	_api_status = "API:OK" if ok else "API:ERR"
 	_refresh_hud()
 
 func _refresh_hud() -> void:
-	var state_tag := "SHIELDED" if survival.is_shielded else ("STORM" if _storm_active else "Calm")
+	var state_tag := "SHELTERED" if _current_region != "ashlands" else ("SHIELDED" if survival.is_shielded else ("STORM" if _storm_active else "Calm"))
 	var grid: Dictionary = building.get_power_grid()
 	var pwr_tag := "+%d/-%dkW%s" % [int(grid["produced"]), int(grid["used"]), "" if bool(grid["powered"]) else " BROWNOUT"]
 	var fac: Dictionary = _get_faction()
@@ -390,7 +509,7 @@ func _refresh_hud() -> void:
 				var phase := " [SLAM!]" if en.state == "Charge" else (" [ENRAGED]" if en.is_enraged() else "")
 				boss_tag = "\nCOLOSSUS %.0f/%.0f HP%s" % [en.hp, en.max_hp, phase]
 				break
-	stats_label.text = "HP %.0f | HUN %.0f | HYD %.0f | RAD %.0f | %s (%d XP) | Scrap %d | Core %d | Ammo %d/%d | %s\nPWR %s | Faction [J]: %s (%s) | Story %d/%d: %s | Co-op %d | %s%s" % [
+	stats_label.text = "HP %.0f | HUN %.0f | HYD %.0f | RAD %.0f | %s (%d XP) | Scrap %d | Core %d | Ammo %d/%d | %s | %s\nPWR %s | Faction [J]: %s (%s) | Relays %d/2 | Story %d/%d: %s | Co-op %d | %s%s" % [
 		survival.health,
 		survival.hunger,
 		survival.hydration,
@@ -402,9 +521,11 @@ func _refresh_hud() -> void:
 		_ammo,
 		mag_size,
 		state_tag,
+		_current_region.to_upper(),
 		pwr_tag,
 		str(fac["name"]),
 		str(fac["perk"]),
+		_claimed_relays.size(),
 		_completed_chapters.size(),
 		STORY_CHAPTERS.size(),
 		_active_story_label(),
