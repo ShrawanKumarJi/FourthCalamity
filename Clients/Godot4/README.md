@@ -22,7 +22,7 @@ A lightweight native **Godot 4.3+ (`gl_compatibility` / OpenGL 3)** client tailo
 | `O` | Sync survival vitals, unlocked discoveries, & **Redis shard presence** (`Co-op N` HUD readout) to `Backend/` API (`http://127.0.0.1:3000/api`) |
 
 ## Included Scripts
-- `scripts/player_controller.gd` — Full vertical slice controller (interaction, discovery XP/Rank, **4 Factions w/ perks**, **3 Regions**, **Story Tracker `Prologue → Ch 6`**, **3 Endings**, crafting, **Overcharged Pulse `[U]`**, Boss HUD readout, building, combat, storms, **v3 local save/load**)
+- `scripts/player_controller.gd` — Full vertical slice controller (interaction, discovery XP/Rank, **4 Factions w/ perks**, **3 Regions w/ dynamic sky/fog/lighting**, **Story Tracker `Prologue → Ch 6`**, **3 Endings**, crafting, **Overcharged Pulse `[U]`**, Boss HUD readout, building, combat, storms, **v3 local save/load**)
 - `scripts/world_landmark.gd` — Runtime interactable **Territory Relays** (`rust_district`, `metro_hub`), **Region Portals** (`ashlands ↔ broken_metro ↔ convergence`), and **Silent Core Nexus**
 - `scripts/survival_system.gd` — Health, Stamina, Hunger, Hydration, Radiation, **powered** Calamity Shield check
 - `scripts/resource_node.gd` — Finite harvests, depletion hide, timed respawn
