@@ -64,6 +64,7 @@
         <button id="syncApiBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium cursor-pointer">API: Offline</button>
         <span id="peerBadge" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono text-cyan-300">Co-op: 1</span>
         <button id="avatarBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer" style="border-color:rgba(232,121,249,0.55);color:#f5d0fe;">Avatar</button>
+        <button id="worldBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer" style="border-color:rgba(52,211,153,0.55);color:#a7f3d0;">World &amp; Transit</button>
         <button id="stormBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer">Storm: Calm</button>
         <button id="saveBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer">Save</button>
         <button id="loadBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer">Load</button>
@@ -85,6 +86,13 @@
 
       <!-- Survival Bars Overlay -->
       <div class="pointer-events-none absolute top-3 left-3 w-48 space-y-1.5 p-2.5 rounded-md bg-black/55 backdrop-blur-sm border border-white/15 text-xs text-slate-100">
+        <div class="flex items-center gap-2 border-b border-white/15" style="padding-bottom:6px;margin-bottom:2px;">
+          <img id="hudAvatarImg" src="assets/anime_vanguard.jpg" alt="Avatar" style="width:36px;height:36px;border-radius:999px;object-fit:cover;border:1.5px solid #38bdf8;flex-shrink:0;" />
+          <div style="min-width:0;line-height:1.2;">
+            <div id="hudAvatarName" class="font-bold text-slate-100" style="font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Runner</div>
+            <div id="hudAvatarSub" style="font-size:9px;color:#a5f3fc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">Anime Vanguard</div>
+          </div>
+        </div>
         <div class="flex justify-between font-medium"><span>Health</span><span id="valHp" class="font-mono tabular-nums">100</span></div>
         <div class="h-1.5 rounded bg-white/15 overflow-hidden"><div id="barHp" class="h-full bg-rose-500 transition-all" style="width:100%"></div></div>
         <div class="flex justify-between"><span>Stamina</span><span id="valStam" class="font-mono tabular-nums">100</span></div>
@@ -172,30 +180,52 @@
         </div>
       </div>
 
-      <!-- Character & Identity Creator Modal (Anime / Human + Local Face Photo) -->
+      <!-- Character & Identity Creator Modal (AI Anime / Realistic Human + Local Face Photo) -->
       <div id="avatarOverlay" class="hidden absolute inset-0 bg-black/85 flex items-center justify-center p-3 text-slate-100" style="z-index:20;">
-        <div class="w-full rounded-lg border border-white/20 bg-[var(--card)] p-3 flex flex-col gap-2" style="max-width:660px;max-height:94%;overflow-y:auto;">
+        <div class="w-full rounded-lg border border-white/20 bg-[var(--card)] p-3 flex flex-col gap-2" style="max-width:720px;max-height:94%;overflow-y:auto;">
           <div class="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
-            <div class="text-sm font-bold" style="color:#f5d0fe;">Character &amp; Identity Creator</div>
+            <div class="text-sm font-bold" style="color:#f5d0fe;">Character &amp; Identity Creator — AI Anime &amp; Realistic Human</div>
             <button id="avatarCloseBtn" class="px-2 py-0.5 rounded border border-white/20 bg-white/10 text-xs cursor-pointer">Done</button>
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;">
             <div style="flex:0 0 184px;display:flex;flex-direction:column;align-items:center;gap:6px;">
-              <canvas id="avatarPreviewCanvas" width="184" height="224" class="rounded border border-[var(--border)]" style="background:radial-gradient(circle at 50% 35%, #2e1065, #090d14);"></canvas>
-              <label class="w-full text-center px-2 py-1 rounded border border-white/20 bg-white/10 text-[11px] font-semibold cursor-pointer">
-                Upload Face Photo
+              <img id="avatarPortraitImg" src="assets/anime_vanguard.jpg" alt="Selected Avatar Portrait" style="width:184px;height:142px;object-fit:cover;object-position:top center;border-radius:8px;border:2px solid #38bdf8;" />
+              <canvas id="avatarPreviewCanvas" width="184" height="118" class="rounded border border-[var(--border)]" style="background:radial-gradient(circle at 50% 35%, #2e1065, #090d14);"></canvas>
+              <label class="w-full text-center px-2 py-1 rounded border border-white/20 bg-white/10 font-semibold cursor-pointer" style="font-size:11px;">
+                Upload Your Face Photo
                 <input id="avatarPhotoInput" type="file" accept="image/*" style="display:none;" />
               </label>
-              <button id="avatarClearPhotoBtn" class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[11px] text-slate-300 cursor-pointer">Clear Face Photo</button>
-              <div class="text-[10px] text-[var(--muted-foreground)]" style="text-align:center;">Processed locally in your browser (never uploaded to any server).</div>
+              <button id="avatarClearPhotoBtn" class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-slate-300 cursor-pointer" style="font-size:11px;">Use AI Preset</button>
+              <div class="text-[var(--muted-foreground)]" style="text-align:center;font-size:10px;line-height:1.3;">Your photo stays strictly in this browser (never uploaded to any server).</div>
             </div>
-            <div style="flex:1 1 300px;display:flex;flex-direction:column;gap:8px;" class="text-xs">
+            <div style="flex:1 1 320px;display:flex;flex-direction:column;gap:7px;" class="text-xs">
+              <div>
+                <div class="text-[var(--muted-foreground)]" style="font-size:10px;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.05em;">AI-Generated Character Presets (Offline)</div>
+                <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;">
+                  <button type="button" data-preset="anime_vanguard" class="aiPresetBtn p-1 rounded border border-white/20 bg-[var(--background)] cursor-pointer" style="text-align:center;">
+                    <img src="assets/anime_vanguard.jpg" alt="Anime Vanguard" style="width:100%;height:62px;object-fit:cover;object-position:top;border-radius:4px;" />
+                    <div style="font-size:9px;font-weight:600;margin-top:2px;color:#a5f3fc;">Anime Hero</div>
+                  </button>
+                  <button type="button" data-preset="anime_genesis" class="aiPresetBtn p-1 rounded border border-white/20 bg-[var(--background)] cursor-pointer" style="text-align:center;">
+                    <img src="assets/anime_genesis.jpg" alt="Anime Genesis" style="width:100%;height:62px;object-fit:cover;object-position:top;border-radius:4px;" />
+                    <div style="font-size:9px;font-weight:600;margin-top:2px;color:#6ee7b7;">Anime Scientist</div>
+                  </button>
+                  <button type="button" data-preset="human_ranger" class="aiPresetBtn p-1 rounded border border-white/20 bg-[var(--background)] cursor-pointer" style="text-align:center;">
+                    <img src="assets/human_ranger.jpg" alt="Human Ranger" style="width:100%;height:62px;object-fit:cover;object-position:top;border-radius:4px;" />
+                    <div style="font-size:9px;font-weight:600;margin-top:2px;color:#fda4af;">Human Ranger</div>
+                  </button>
+                  <button type="button" data-preset="human_medic" class="aiPresetBtn p-1 rounded border border-white/20 bg-[var(--background)] cursor-pointer" style="text-align:center;">
+                    <img src="assets/human_medic.jpg" alt="Human Medic" style="width:100%;height:62px;object-fit:cover;object-position:top;border-radius:4px;" />
+                    <div style="font-size:9px;font-weight:600;margin-top:2px;color:#fde68a;">Human Medic</div>
+                  </button>
+                </div>
+              </div>
               <div class="flex gap-2 items-center">
                 <span style="width:74px;" class="text-[var(--muted-foreground)]">Callsign</span>
                 <input id="avatarNameInput" type="text" maxlength="18" class="flex-1 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-slate-100 text-xs outline-none" />
               </div>
               <div class="flex gap-2 items-center">
-                <span style="width:74px;" class="text-[var(--muted-foreground)]">Art Style</span>
+                <span style="width:74px;" class="text-[var(--muted-foreground)]">3D Suit Style</span>
                 <button data-style="anime" class="avatarStyleBtn flex-1 px-2 py-1 rounded border border-white/20 bg-[var(--background)] text-xs cursor-pointer">Anime Sci-Fi</button>
                 <button data-style="human" class="avatarStyleBtn flex-1 px-2 py-1 rounded border border-white/20 bg-[var(--background)] text-xs cursor-pointer">Human Tactical</button>
               </div>
@@ -225,10 +255,74 @@
                 <span style="width:74px;" class="text-[var(--muted-foreground)]">Eyes / Visor</span>
                 <div id="swatchEye" class="flex gap-1.5"></div>
               </div>
-              <div class="text-[10px] text-[var(--muted-foreground)] pt-1" style="line-height:1.4;">
-                Saved automatically in your browser and synced with nearby co-op tabs. For full 3D rigged realistic humans or anime models in <strong>UE 5.5 / Godot 4</strong>, import <strong>MetaHuman</strong> or <strong>VRoid (.vrm)</strong> meshes.
+              <div class="text-[var(--muted-foreground)] pt-0.5" style="font-size:10px;line-height:1.35;">
+                Saved locally &amp; synced to nearby co-op tabs. For full 3D rigged humans &amp; anime meshes in <strong>UE 5.5 / Godot 4</strong>, see <code>Documentation/WORLD_ASSETS_PIPELINE.md</code> (<strong>MetaHuman</strong> / <strong>VRoid .vrm</strong> / <strong>Meshy AI</strong>).
               </div>
             </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- World, Transit, Property & Living Ecosystem Hub Modal -->
+      <div id="worldOverlay" class="hidden absolute inset-0 bg-black/85 flex items-center justify-center p-3 text-slate-100" style="z-index:21;">
+        <div class="w-full rounded-lg border border-white/20 bg-[var(--card)] p-3 flex flex-col gap-2" style="max-width:780px;max-height:94%;overflow-y:auto;">
+          <div class="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
+            <div class="text-sm font-bold" style="color:#6ee7b7;">Ashlands Republic — Living World, Transit &amp; Asset Atlas</div>
+            <button id="worldCloseBtn" class="px-2 py-0.5 rounded border border-white/20 bg-white/10 text-xs cursor-pointer">Close</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+            <div style="position:relative;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.16);">
+              <img src="assets/world_city_hub.jpg" alt="City, Village, Roads, Train, Airport & Botanical Garden" style="width:100%;height:118px;object-fit:cover;display:block;" />
+              <div style="position:absolute;inset:auto 0 0 0;background:linear-gradient(transparent,rgba(0,0,0,0.88));padding:4px 8px;font-size:10px;font-weight:700;color:#fde68a;">City · Village · Roads · Maglev Train · Airport · Fruit Gardens</div>
+            </div>
+            <div style="position:relative;border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,0.16);">
+              <img src="assets/world_transit_hub.jpg" alt="Teleportation Center, Metro Station & Crystal Mines" style="width:100%;height:118px;object-fit:cover;display:block;" />
+              <div style="position:absolute;inset:auto 0 0 0;background:linear-gradient(transparent,rgba(0,0,0,0.88));padding:4px 8px;font-size:10px;font-weight:700;color:#a5f3fc;">Teleportation Center · Metro Station · Crystal Mines</div>
+            </div>
+          </div>
+          <div style="font-size:10px;color:#cbd5e1;font-weight:700;text-transform:uppercase;letter-spacing:0.05em;margin-top:2px;">Teleportation Center — Fast Travel</div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
+            <button type="button" data-region="ashlands" data-x="0" data-z="2.2" class="fastTravelBtn p-1.5 rounded border border-white/20 bg-[var(--background)] cursor-pointer" style="text-align:left;">
+              <div style="font-size:11px;font-weight:700;color:#e2e8f0;">Shelter Zero Village</div>
+              <div style="font-size:9px;color:#94a3b8;">Town · Homes · Road · Crafting</div>
+            </button>
+            <button type="button" data-region="ashlands" data-x="-8.2" data-z="0.5" class="fastTravelBtn p-1.5 rounded border border-emerald-500/40 bg-[var(--background)] cursor-pointer" style="text-align:left;">
+              <div style="font-size:11px;font-weight:700;color:#6ee7b7;">Botanical Orchard &amp; Clinic</div>
+              <div style="font-size:9px;color:#94a3b8;">Fruits · Medicinal Herbs · Garden</div>
+            </button>
+            <button type="button" data-region="ashlands" data-x="10.2" data-z="-6.5" class="fastTravelBtn p-1.5 rounded border border-cyan-500/40 bg-[var(--background)] cursor-pointer" style="text-align:left;">
+              <div style="font-size:11px;font-weight:700;color:#67e8f9;">Crystal Mine Shaft</div>
+              <div style="font-size:9px;color:#94a3b8;">Ore Cart · Rail · Rare Alloy</div>
+            </button>
+            <button type="button" data-region="ashlands" data-x="10.2" data-z="6.5" class="fastTravelBtn p-1.5 rounded border border-amber-500/40 bg-[var(--background)] cursor-pointer" style="text-align:left;">
+              <div style="font-size:11px;font-weight:700;color:#fde68a;">Dropship Airport Pad</div>
+              <div style="font-size:9px;color:#94a3b8;">VTOL Shuttle · Runway · Maglev</div>
+            </button>
+            <button type="button" data-region="broken_metro" data-x="0" data-z="3.2" class="fastTravelBtn p-1.5 rounded border border-sky-500/40 bg-[var(--background)] cursor-pointer" style="text-align:left;">
+              <div style="font-size:11px;font-weight:700;color:#7dd3fc;">Broken Metro Dungeon</div>
+              <div style="font-size:9px;color:#94a3b8;">Underground Train · Stalkers</div>
+            </button>
+            <button type="button" data-region="convergence" data-x="0" data-z="4.5" class="fastTravelBtn p-1.5 rounded border border-fuchsia-500/40 bg-[var(--background)] cursor-pointer" style="text-align:left;">
+              <div style="font-size:11px;font-weight:700;color:#f5d0fe;">The Convergence Sanctum</div>
+              <div style="font-size:9px;color:#94a3b8;">Endgame Nexus · 3 Story Endings</div>
+            </button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:10px;line-height:1.35;margin-top:2px;">
+            <div class="p-2 rounded border border-[var(--border)] bg-[var(--background)]">
+              <div style="font-weight:700;color:#fde68a;margin-bottom:2px;">Cities · Villages · Country</div>
+              <div class="text-[var(--muted-foreground)]">Ashlands Republic sectors: Dead City skyline, Survivor Village homes, Town Square clinic/shop, modular player Property plots.</div>
+            </div>
+            <div class="p-2 rounded border border-[var(--border)] bg-[var(--background)]">
+              <div style="font-weight:700;color:#67e8f9;margin-bottom:2px;">Transport · Mines · Dungeons</div>
+              <div class="text-[var(--muted-foreground)]">Paved asphalt road &amp; streetlights, live Maglev Train, VTOL Airport pad, underground Metro Station, Teleportation Center &amp; Crystal Mines.</div>
+            </div>
+            <div class="p-2 rounded border border-[var(--border)] bg-[var(--background)]">
+              <div style="font-weight:700;color:#6ee7b7;margin-bottom:2px;">Garden · Fruits · Medicinal</div>
+              <div class="text-[var(--muted-foreground)]">Interactive Ash Apple &amp; Bio-Citrus trees (+Hunger/Hydration), Bio-Aloe medicinal beds (+HP/-RAD), farming hydroponics, mining &amp; trading.</div>
+            </div>
+          </div>
+          <div class="text-[var(--muted-foreground)]" style="font-size:10px;line-height:1.35;">
+            Full AAA 3D realistic asset blueprint (Blender, Meshy AI, MetaHuman, VRoid <code>.vrm</code>, Quixel Megascans &amp; UE 5.5 PCG cities) is documented in <code>Documentation/WORLD_ASSETS_PIPELINE.md</code>.
           </div>
         </div>
       </div>
@@ -874,6 +968,31 @@
             x: 10.5, z: -7.5, w: 0.9, h: 1.3, color: '#e879f9',
             yieldAmt: 1, maxHarvests: 2, remaining: 2, respawnSec: 25, respawnTimer: 0,
           },
+          {
+            id: 'fruit_apple', kind: 'fruit', displayName: 'Ash Apple Tree', shortLabel: 'FRUIT ORCHARD',
+            x: -9.8, z: -1.8, w: 1.1, h: 2.3, color: '#ef4444',
+            maxHarvests: 3, remaining: 3, respawnSec: 15, respawnTimer: 0,
+          },
+          {
+            id: 'fruit_citrus', kind: 'fruit', displayName: 'Bio-Citrus Tree', shortLabel: 'BIO-CITRUS',
+            x: -7.6, z: -2.4, w: 1.0, h: 2.1, color: '#f97316',
+            maxHarvests: 3, remaining: 3, respawnSec: 15, respawnTimer: 0,
+          },
+          {
+            id: 'herb_aloe', kind: 'herb', displayName: 'Medicinal Bio-Aloe', shortLabel: 'MEDICINAL HERB',
+            x: -9.2, z: 0.8, w: 1.1, h: 0.7, color: '#10b981',
+            maxHarvests: 3, remaining: 3, respawnSec: 18, respawnTimer: 0,
+          },
+          {
+            id: 'mine_crystal', kind: 'mine', displayName: 'Crystal Mine Vein', shortLabel: 'CRYSTAL MINE',
+            x: 12.0, z: -6.2, w: 1.4, h: 1.8, color: '#22d3ee',
+            maxHarvests: 3, remaining: 3, respawnSec: 18, respawnTimer: 0,
+          },
+          {
+            id: 'teleport_center', kind: 'transit', label: 'Open Teleportation Center', shortLabel: 'TELEPORT HUB',
+            x: -11.6, z: 8.2, w: 1.6, h: 2.6, color: '#a855f7',
+            singleUse: false, used: false, count: 0,
+          },
           ...DISCOVERIES.map((d) => ({
             id: d.id,
             kind: 'discovery',
@@ -984,12 +1103,16 @@
           return owner === playerFaction ? `${n.label} (Held by ${fac.name})` : `Claim ${n.label} for ${getActiveFaction().name} (+100 XP)`;
         }
         if (n.kind === 'portal') return n.label;
+        if (n.kind === 'transit') return n.label;
+        if (n.kind === 'fruit') return `Pick ${n.displayName} (${n.remaining} left · +22 Hun, +15 Hyd)`;
+        if (n.kind === 'herb') return `Harvest ${n.displayName} (${n.remaining} left · +25 HP, -20 RAD)`;
+        if (n.kind === 'mine') return `Mine ${n.displayName} (${n.remaining} left · +4 Scrap, +1 Anti-Rad)`;
         if (n.kind === 'beacon') return `${n.label} (uses: ${n.count})`;
         return n.label;
       }
 
       function canInteract(n) {
-        if (n.kind === 'resource') return n.remaining > 0;
+        if (n.kind === 'resource' || n.kind === 'fruit' || n.kind === 'herb' || n.kind === 'mine') return n.remaining > 0;
         if (n.singleUse && n.used) return false;
         return true;
       }
@@ -1083,6 +1206,36 @@
         } else if (target.kind === 'portal') {
           switchRegion(target.targetRegion, target.spawnX, target.spawnZ);
           return;
+        } else if (target.kind === 'transit') {
+          sfx.discovery();
+          openWorldModal();
+          return;
+        } else if (target.kind === 'fruit') {
+          target.remaining -= 1;
+          player.hunger = Math.min(100, player.hunger + 22);
+          player.hydration = Math.min(100, player.hydration + 15);
+          inv.food += 1;
+          storyState.harvested += 1;
+          sfx.craft();
+          logEvent(`[GARDEN] Picked ${target.displayName} (+22 Hun, +15 Hyd, +1 Ration)`, 'ok');
+          if (target.remaining === 0) target.respawnTimer = target.respawnSec;
+        } else if (target.kind === 'herb') {
+          target.remaining -= 1;
+          player.hp = Math.min(100, player.hp + 25);
+          player.radiation = Math.max(0, player.radiation - 20);
+          inv.antirad += 1;
+          storyState.harvested += 1;
+          sfx.discovery();
+          logEvent(`[MEDICINAL] Applied ${target.displayName} (+25 HP, -20 RAD, +1 Anti-Rad)`, 'ok');
+          if (target.remaining === 0) target.respawnTimer = target.respawnSec;
+        } else if (target.kind === 'mine') {
+          target.remaining -= 1;
+          inv.scrap += 4;
+          inv.antirad += 1;
+          storyState.harvested += 1;
+          sfx.build();
+          logEvent(`[MINE] Extracted Crystal Ore (+4 Scrap, +1 Anti-Rad)`, 'ok');
+          if (target.remaining === 0) target.respawnTimer = target.respawnSec;
         } else {
           target.count += 1;
           if (target.singleUse) {
@@ -1326,11 +1479,18 @@
       const localPeerId = `surv-${Math.random().toString(36).slice(2, 8)}`;
       let localPeerName = `Runner-${localPeerId.slice(-4).toUpperCase()}`;
       const AVATAR_KEY = 'fourth_calamity_avatar_v1';
+      const AI_AVATAR_PRESETS = {
+        anime_vanguard: { label: 'Anime Hero', src: 'assets/anime_vanguard.jpg', style: 'anime', hairStyle: 'spiky', skin: '#f1c7a5', hairColor: '#1e293b', armorColor: '#0ea5e9', eyeColor: '#38bdf8' },
+        anime_genesis: { label: 'Anime Scientist', src: 'assets/anime_genesis.jpg', style: 'anime', hairStyle: 'ponytail', skin: '#fce5d5', hairColor: '#e2e8f0', armorColor: '#10b981', eyeColor: '#34d399' },
+        human_ranger: { label: 'Human Ranger', src: 'assets/human_ranger.jpg', style: 'human', hairStyle: 'buzz', skin: '#d9a074', hairColor: '#4b2e1e', armorColor: '#f43f5e', eyeColor: '#fbbf24' },
+        human_medic: { label: 'Human Medic', src: 'assets/human_medic.jpg', style: 'human', hairStyle: 'bob', skin: '#d9a074', hairColor: '#1e293b', armorColor: '#475569', eyeColor: '#38bdf8' },
+      };
       const SKIN_TONES = ['#fce5d5', '#f1c7a5', '#d9a074', '#a66e46', '#6b442a'];
       const HAIR_COLORS = ['#1e293b', '#4b2e1e', '#e2e8f0', '#0ea5e9', '#ec4899', '#a855f7'];
       const ARMOR_COLORS = ['#0ea5e9', '#f43f5e', '#10b981', '#eab308', '#a855f7', '#475569'];
       const EYE_COLORS = ['#38bdf8', '#f0abfc', '#34d399', '#fbbf24', '#fb7185'];
       let avatarProfile = {
+        presetId: 'anime_vanguard',
         style: 'anime',
         hairStyle: 'spiky',
         skin: '#f1c7a5',
@@ -1341,12 +1501,64 @@
       };
       let avatarPhotoImg = null;
       let avatarModalOpen = false;
+      let worldModalOpen = false;
       let walkPhase = 0;
+
+      function getCurrentPortraitSrc() {
+        if (avatarProfile.photoDataUrl) return avatarProfile.photoDataUrl;
+        const preset = AI_AVATAR_PRESETS[avatarProfile.presetId] || AI_AVATAR_PRESETS.anime_vanguard;
+        return preset.src;
+      }
+
+      function syncHudAvatar() {
+        const src = getCurrentPortraitSrc();
+        const preset = AI_AVATAR_PRESETS[avatarProfile.presetId] || AI_AVATAR_PRESETS.anime_vanguard;
+        const hudImg = document.getElementById('hudAvatarImg');
+        if (hudImg) {
+          hudImg.src = src;
+          hudImg.style.borderColor = avatarProfile.armorColor || '#38bdf8';
+        }
+        const hudName = document.getElementById('hudAvatarName');
+        if (hudName) hudName.textContent = localPeerName;
+        const hudSub = document.getElementById('hudAvatarSub');
+        if (hudSub) hudSub.textContent = avatarProfile.photoDataUrl ? 'Custom Face Photo' : preset.label;
+        const modalImg = document.getElementById('avatarPortraitImg');
+        if (modalImg) {
+          modalImg.src = src;
+          modalImg.style.borderColor = avatarProfile.eyeColor || '#38bdf8';
+        }
+      }
+
+      function applyAvatarPreset(presetId) {
+        const p = AI_AVATAR_PRESETS[presetId];
+        if (!p) return;
+        avatarProfile.presetId = presetId;
+        avatarProfile.style = p.style;
+        avatarProfile.hairStyle = p.hairStyle;
+        avatarProfile.skin = p.skin;
+        avatarProfile.hairColor = p.hairColor;
+        avatarProfile.armorColor = p.armorColor;
+        avatarProfile.eyeColor = p.eyeColor;
+        avatarProfile.photoDataUrl = null;
+        avatarPhotoImg = null;
+        saveAvatar();
+        syncHudAvatar();
+        if (avatarModalOpen) openAvatarModal();
+      }
+
+      function openWorldModal() {
+        worldModalOpen = true;
+        document.getElementById('worldOverlay').classList.remove('hidden');
+      }
 
       function loadAvatarPhoto(dataUrl) {
         if (!dataUrl || typeof Image === 'undefined') { avatarPhotoImg = null; return; }
         const img = new Image();
-        img.onload = () => { avatarPhotoImg = img; if (avatarModalOpen) renderAvatarPreview(); };
+        img.onload = () => {
+          avatarPhotoImg = img;
+          syncHudAvatar();
+          if (avatarModalOpen) renderAvatarPreview();
+        };
         img.src = dataUrl;
       }
 
@@ -1354,27 +1566,31 @@
         try {
           localStorage.setItem(AVATAR_KEY, JSON.stringify({ name: localPeerName, ...avatarProfile }));
         } catch { /* quota fallback */ }
+        syncHudAvatar();
       }
 
       function loadAvatar() {
         try {
           const raw = localStorage.getItem(AVATAR_KEY);
-          if (!raw) return;
-          const d = JSON.parse(raw);
-          if (d && typeof d === 'object') {
-            if (d.name) localPeerName = String(d.name).slice(0, 18);
-            if (d.style === 'anime' || d.style === 'human') avatarProfile.style = d.style;
-            if (['spiky', 'bob', 'ponytail', 'hood', 'buzz'].includes(d.hairStyle)) avatarProfile.hairStyle = d.hairStyle;
-            if (d.skin) avatarProfile.skin = String(d.skin);
-            if (d.hairColor) avatarProfile.hairColor = String(d.hairColor);
-            if (d.armorColor) avatarProfile.armorColor = String(d.armorColor);
-            if (d.eyeColor) avatarProfile.eyeColor = String(d.eyeColor);
-            if (typeof d.photoDataUrl === 'string' && d.photoDataUrl.startsWith('data:image/')) {
-              avatarProfile.photoDataUrl = d.photoDataUrl;
-              loadAvatarPhoto(d.photoDataUrl);
+          if (raw) {
+            const d = JSON.parse(raw);
+            if (d && typeof d === 'object') {
+              if (d.name) localPeerName = String(d.name).slice(0, 18);
+              if (d.presetId && AI_AVATAR_PRESETS[d.presetId]) avatarProfile.presetId = d.presetId;
+              if (d.style === 'anime' || d.style === 'human') avatarProfile.style = d.style;
+              if (['spiky', 'bob', 'ponytail', 'hood', 'buzz'].includes(d.hairStyle)) avatarProfile.hairStyle = d.hairStyle;
+              if (d.skin) avatarProfile.skin = String(d.skin);
+              if (d.hairColor) avatarProfile.hairColor = String(d.hairColor);
+              if (d.armorColor) avatarProfile.armorColor = String(d.armorColor);
+              if (d.eyeColor) avatarProfile.eyeColor = String(d.eyeColor);
+              if (typeof d.photoDataUrl === 'string' && d.photoDataUrl.startsWith('data:image/')) {
+                avatarProfile.photoDataUrl = d.photoDataUrl;
+                loadAvatarPhoto(d.photoDataUrl);
+              }
             }
           }
         } catch { /* ignore invalid saved avatar */ }
+        syncHudAvatar();
       }
 
       function handleAvatarPhotoFile(file) {
@@ -2329,21 +2545,24 @@
         if (!pc || !pc.getContext) return;
         const g = pc.getContext('2d');
         g.clearRect(0, 0, pc.width, pc.height);
+        const cx = pc.width * 0.5;
+        const footY = pc.height - 12;
+        const unit = Math.min(92, (pc.height - 26) * 0.52);
         // Subtle hologram floor ring
         g.strokeStyle = 'rgba(232,121,249,0.55)';
-        g.lineWidth = 2;
+        g.lineWidth = 1.5;
         g.beginPath();
-        g.ellipse(pc.width * 0.5, 200, 56, 12, 0, 0, Math.PI * 2);
+        g.ellipse(cx, footY + 2, unit * 0.65, unit * 0.14, 0, 0, Math.PI * 2);
         g.stroke();
-        drawHumanoid2D(g, pc.width * 0.5, 198, 92, avatarProfile, avatarPhotoImg, {
+        drawHumanoid2D(g, cx, footY, unit, avatarProfile, avatarPhotoImg, {
           stride: simTime * 2.2,
           backView: false,
           capeColor: getActiveFaction().color,
         });
         g.fillStyle = '#e2e8f0';
-        g.font = 'bold 11px monospace';
+        g.font = 'bold 10px monospace';
         g.textAlign = 'center';
-        g.fillText(`${localPeerName} · ${avatarProfile.style.toUpperCase()}`, pc.width * 0.5, 18);
+        g.fillText(`3D SUIT · ${avatarProfile.style.toUpperCase()}`, cx, 13);
       }
 
       function buildSwatchRow(id, colors, current, onPick) {
@@ -2378,6 +2597,12 @@
           b.style.borderColor = b.dataset.style === avatarProfile.style ? '#f0abfc' : 'rgba(255,255,255,0.2)';
           b.style.color = b.dataset.style === avatarProfile.style ? '#f5d0fe' : '#cbd5e1';
         }
+        for (const b of document.querySelectorAll('.aiPresetBtn')) {
+          const active = !avatarProfile.photoDataUrl && b.dataset.preset === avatarProfile.presetId;
+          b.style.borderColor = active ? '#38bdf8' : 'rgba(255,255,255,0.2)';
+          b.style.boxShadow = active ? '0 0 0 1px #38bdf8' : 'none';
+        }
+        syncHudAvatar();
         buildSwatchRow('swatchSkin', SKIN_TONES, avatarProfile.skin, (c) => { avatarProfile.skin = c; });
         buildSwatchRow('swatchHair', HAIR_COLORS, avatarProfile.hairColor, (c) => { avatarProfile.hairColor = c; });
         buildSwatchRow('swatchArmor', ARMOR_COLORS, avatarProfile.armorColor, (c) => { avatarProfile.armorColor = c; });
@@ -2494,6 +2719,40 @@
           drawBox(n.x + 0.85, 0, n.z, 0.36, 2.8, 0.52, '#1e293b', isHi, cam, 1, n.color);
           drawBox(n.x, 2.75, n.z, 2.1, 0.36, 0.6, '#0f172a', isHi, cam, 1, n.color);
           drawBox(n.x, 0.25 + bob * 0.5, n.z, 1.38, 2.35, 0.16, n.color, true, cam, 0.55, '#ffffff');
+        } else if (n.kind === 'transit') {
+          const pulse = 0.18 * Math.sin(simTime * 3.8);
+          drawBox(n.x, 0, n.z, 2.6, 0.32, 2.6, '#1e1b4b', isHi, cam, 0.98, '#a855f7');
+          drawBox(n.x - 1.0, 0.32, n.z, 0.34, 2.6, 0.34, '#334155', isHi, cam, 1, '#22d3ee');
+          drawBox(n.x + 1.0, 0.32, n.z, 0.34, 2.6, 0.34, '#334155', isHi, cam, 1, '#22d3ee');
+          drawBox(n.x, 2.75, n.z, 2.4, 0.32, 0.48, '#0f172a', isHi, cam, 1, '#e879f9');
+          drawBox(n.x, 0.55 + pulse * 0.5, n.z, 1.55, 2.0, 0.18, '#a855f7', true, cam, 0.52, '#67e8f9');
+          drawGroundCircle(n.x, n.z, 1.85 + pulse, 'rgba(34,211,238,0.12)', '#67e8f9', cam, true);
+        } else if (n.kind === 'fruit') {
+          // Layered Botanical Fruit Tree (trunk + leafy canopy + ripe fruits)
+          drawBox(n.x, 0, n.z, 0.34, 1.15, 0.34, '#78350f', isHi, cam);
+          drawBox(n.x, 1.05, n.z, 1.45, 0.85, 1.45, '#15803d', isHi, cam, 0.95, '#4ade80');
+          drawBox(n.x, 1.82, n.z, 0.95, 0.62, 0.95, '#16a34a', isHi, cam, 0.95, '#86efac');
+          if (n.remaining > 0) {
+            for (const [fx, fy, fz] of [[-0.5, 1.35, 0.58], [0.48, 1.55, 0.52], [0.1, 2.05, 0.45]]) {
+              drawBox(n.x + fx, fy, n.z + fz, 0.22, 0.22, 0.22, n.color, true, cam, 1, '#fef08a');
+            }
+          }
+        } else if (n.kind === 'herb') {
+          // Raised Medicinal Bio-Aloe planter bed with emerald rosettes
+          drawBox(n.x, 0, n.z, 1.9, 0.35, 1.25, '#78350f', isHi, cam, 1, '#d97706');
+          drawBox(n.x, 0.35, n.z, 1.72, 0.12, 1.05, '#292524', false, cam);
+          if (n.remaining > 0) {
+            for (const ox of [-0.52, 0, 0.52]) {
+              drawBox(n.x + ox, 0.45, n.z, 0.28, 0.48, 0.28, '#10b981', isHi, cam, 0.95, '#a7f3d0');
+            }
+          }
+        } else if (n.kind === 'mine') {
+          // Crystal Ore Vein beside rail & shaft
+          drawBox(n.x, 0, n.z, 1.5, 0.9, 1.2, '#334155', isHi, cam, 1, '#64748b');
+          if (n.remaining > 0) {
+            drawBox(n.x - 0.32, 0.75, n.z + 0.18, 0.38, 1.15, 0.38, '#22d3ee', true, cam, 0.95, '#cffafe');
+            drawBox(n.x + 0.28, 0.65, n.z - 0.12, 0.32, 0.92, 0.32, '#a855f7', true, cam, 0.95, '#f5d0fe');
+          }
         } else if (n.kind === 'relay') {
           drawBox(n.x, 0, n.z, 0.9, 0.35, 0.9, '#1e293b', isHi, cam);
           drawBox(n.x, 0.35, n.z, 0.2, 2.6, 0.2, '#94a3b8', false, cam);
@@ -2516,20 +2775,122 @@
         if (lbl) {
           const text = isUsed
             ? (n.kind === 'discovery' ? 'Scanned' : 'Used (Locked)')
-            : (n.kind === 'resource' ? `${n.displayName} (${n.remaining})` : (n.shortLabel ?? n.label));
-          const pri = isHi ? 3 : (n.kind === 'portal' ? 3 : (n.kind === 'discovery' || n.kind === 'relay' ? 2 : 1));
-          const maxD = (n.kind === 'portal' || isHi) ? 26 : (n.kind === 'discovery' || n.kind === 'relay' ? 20 : 15);
+            : ((n.kind === 'resource' || n.kind === 'fruit' || n.kind === 'herb' || n.kind === 'mine')
+              ? `${n.displayName} (${n.remaining})`
+              : (n.shortLabel ?? n.label));
+          const pri = isHi ? 3 : ((n.kind === 'portal' || n.kind === 'transit') ? 3 : (n.kind === 'discovery' || n.kind === 'relay' || n.kind === 'mine' ? 2 : 1));
+          const maxD = (n.kind === 'portal' || n.kind === 'transit' || isHi) ? 26 : 19;
           queueLabel(
             text,
             lbl.sx,
             lbl.sy,
-            isHi ? '#fef08a' : (isUsed ? '#94a3b8' : (n.kind === 'discovery' ? '#fde047' : '#f8fafc')),
+            isHi ? '#fef08a' : (isUsed ? '#94a3b8' : (n.kind === 'discovery' ? '#fde047' : (n.kind === 'fruit' || n.kind === 'herb' ? '#6ee7b7' : (n.kind === 'transit' ? '#e879f9' : '#f8fafc')))),
             isHi ? 'bold 11px sans-serif' : '11px sans-serif',
             lbl.depth,
             pri,
             maxD,
           );
         }
+      }
+
+      function drawLivingWorldGround(region, cam) {
+        if (region !== 'ashlands') return;
+        // Botanical Garden & Medicinal Turf Plot (West)
+        drawBox(-8.8, 0.01, -0.8, 5.6, 0.04, 6.2, '#14532d', false, cam, 0.72, '#22c55e');
+        // Paved Asphalt City-to-Village Road (z = 5.4)
+        drawBox(0, 0.01, 5.4, 34.0, 0.05, 2.7, '#1f2937', false, cam, 0.92, '#475569');
+        for (let rx = -14; rx <= 14; rx += 3.5) {
+          drawBox(rx, 0.04, 5.4, 1.4, 0.03, 0.16, '#facc15', false, cam, 0.85);
+        }
+        // Steel Maglev Train Track (z = 11.4)
+        drawBox(0, 0.02, 11.4, 36.0, 0.1, 1.4, '#334155', false, cam, 0.95, '#94a3b8');
+        drawBox(0, 0.11, 10.95, 36.0, 0.06, 0.14, '#38bdf8', true, cam, 0.8);
+        drawBox(0, 0.11, 11.85, 36.0, 0.06, 0.14, '#38bdf8', true, cam, 0.8);
+        // Airport / VTOL Landing Pad (East)
+        drawBox(11.6, 0.02, 6.8, 4.8, 0.08, 4.4, '#1e293b', false, cam, 0.92, '#f59e0b');
+        drawGroundCircle(11.6, 6.8, 1.65, 'rgba(245,158,11,0.12)', '#facc15', cam, false);
+      }
+
+      function drawLivingWorldProps(region, cam, drawables) {
+        if (region !== 'ashlands') return;
+        // Distant Dead City Skyline Towers behind Shelter Zero horizon
+        const towers = [
+          [-15, -16.8, 2.6, 8.8], [-11, -16.8, 2.2, 6.4], [-6.5, -16.8, 2.4, 9.6],
+          [7.2, -16.8, 2.8, 10.5], [11.5, -16.8, 2.2, 7.2], [15.2, -16.8, 2.6, 8.0],
+        ];
+        drawables.push({
+          depth: Math.hypot(-cam.x, -16.8 - cam.z) + 2,
+          draw: () => {
+            for (const [tx, tz, tw, th] of towers) {
+              drawBox(tx, 0, tz, tw, th, 1.8, '#1e293b', false, cam, 0.82, '#334155');
+              drawBox(tx, th * 0.62, tz + 0.92, tw * 0.55, 0.25, 0.08, '#38bdf8', true, cam, 0.6);
+              drawBox(tx, th * 0.38, tz + 0.92, tw * 0.45, 0.25, 0.08, '#fde047', true, cam, 0.5);
+            }
+          },
+        });
+        // Streetlights along the paved road
+        for (const lx of [-10, -3.5, 3.5, 9.2]) {
+          drawables.push({
+            depth: Math.hypot(lx - cam.x, 3.9 - cam.z),
+            draw: () => {
+              drawBox(lx, 0, 3.9, 0.14, 3.1, 0.14, '#475569', false, cam);
+              drawBox(lx, 3.05, 4.15, 0.22, 0.18, 0.65, '#fde68a', true, cam, 0.95);
+            },
+          });
+        }
+        // Survivor Village Home & Mini-Greenhouse (West)
+        drawables.push({
+          depth: Math.hypot(-12.2 - cam.x, -7.8 - cam.z),
+          draw: () => {
+            drawBox(-12.2, 0, -7.8, 3.4, 2.2, 2.8, '#475569', false, cam, 1, '#94a3b8');
+            drawBox(-12.2, 2.2, -7.8, 3.8, 0.42, 3.2, '#0284c7', false, cam, 1, '#38bdf8');
+            drawBox(-12.2, 0, -6.38, 0.85, 1.4, 0.14, '#78350f', false, cam);
+            drawBox(-13.15, 0.9, -6.38, 0.65, 0.65, 0.12, '#fde047', true, cam, 0.9);
+            drawBox(-11.25, 0.9, -6.38, 0.65, 0.65, 0.12, '#fde047', true, cam, 0.9);
+            const lbl = project(-12.2, 3.15, -7.8, cam);
+            if (lbl) queueLabel('VILLAGE HOME', lbl.sx, lbl.sy, '#fde68a', 'bold 10px sans-serif', lbl.depth, 1, 22);
+          },
+        });
+        // Crystal Mine Portal Arch & Ore Cart (East)
+        drawables.push({
+          depth: Math.hypot(12.2 - cam.x, -8.8 - cam.z),
+          draw: () => {
+            drawBox(12.2, 0, -8.8, 3.4, 2.8, 2.0, '#1e293b', false, cam, 1, '#475569');
+            drawBox(12.2, 0, -7.78, 1.85, 2.05, 0.25, '#020617', false, cam, 1, '#22d3ee');
+            drawBox(12.2, 2.05, -7.72, 2.2, 0.24, 0.42, '#f59e0b', false, cam);
+            drawBox(13.35, 0, -6.9, 0.95, 0.65, 0.72, '#475569', false, cam, 1, '#94a3b8');
+            drawBox(13.35, 0.6, -6.9, 0.6, 0.35, 0.5, '#22d3ee', true, cam, 0.9);
+            const lbl = project(12.2, 3.3, -8.6, cam);
+            if (lbl) queueLabel('IRON & CRYSTAL MINE', lbl.sx, lbl.sy, '#67e8f9', 'bold 10px sans-serif', lbl.depth, 2, 26);
+          },
+        });
+        // Parked VTOL Dropship at Airport Pad (East)
+        drawables.push({
+          depth: Math.hypot(11.6 - cam.x, 6.8 - cam.z),
+          draw: () => {
+            const hover = 0.08 * Math.sin(simTime * 3.0);
+            drawBox(11.6, 0.35 + hover, 6.8, 2.8, 0.85, 1.35, '#cbd5e1', false, cam, 1, '#0f172a');
+            drawBox(12.55, 0.65 + hover, 6.8, 0.9, 0.48, 0.92, '#0ea5e9', true, cam, 0.82, '#e0f2fe');
+            drawBox(10.8, 0.55 + hover, 5.65, 0.95, 0.22, 0.95, '#475569', false, cam, 1, '#38bdf8');
+            drawBox(10.8, 0.55 + hover, 7.95, 0.95, 0.22, 0.95, '#475569', false, cam, 1, '#38bdf8');
+            const lbl = project(11.6, 2.05, 6.8, cam);
+            if (lbl) queueLabel('AIRPORT / VTOL PAD', lbl.sx, lbl.sy, '#fde68a', 'bold 10px sans-serif', lbl.depth, 2, 26);
+          },
+        });
+        // Live Moving Sleek Maglev Train on Rail Track (z = 11.4)
+        const trainX = ((simTime * 4.8) % 36) - 18;
+        drawables.push({
+          depth: Math.hypot(trainX - cam.x, 11.4 - cam.z),
+          draw: () => {
+            drawBox(trainX, 0.25, 11.4, 5.4, 1.25, 1.15, '#e2e8f0', false, cam, 1, '#0284c7');
+            drawBox(trainX + 2.8, 0.3, 11.4, 0.9, 0.85, 0.95, '#38bdf8', true, cam, 0.92, '#ffffff');
+            for (const wx of [-1.7, -0.5, 0.7, 1.8]) {
+              drawBox(trainX + wx, 0.75, 10.82, 0.65, 0.38, 0.06, '#fde68a', true, cam, 0.9);
+            }
+            const lbl = project(trainX, 2.1, 11.4, cam);
+            if (lbl) queueLabel('MAGLEV EXPRESS', lbl.sx, lbl.sy, '#7dd3fc', 'bold 10px sans-serif', lbl.depth, 2, 28);
+          },
+        });
       }
 
       function drawDetailedEnemy(en, cam) {
@@ -2731,11 +3092,15 @@
 
         const drawables = [];
 
+        // Living World ground features (Botanical Garden, Paved Road, Maglev Track, Airport Pad)
+        drawLivingWorldGround(currentRegion, cam);
+
         // Regional Landmark (Shelter Zero Bunker / Broken Metro Dungeon / Convergence Sanctum)
         drawables.push({
           depth: Math.hypot(-cam.x, -11.5 - cam.z),
           draw: () => drawDetailedLandmark(currentRegion, cam),
         });
+        drawLivingWorldProps(currentRegion, cam, drawables);
 
         // Placed walls, shields, solar arrays, auto-turrets & hydroponics (current region only)
         for (const s of structures) {
@@ -2747,12 +3112,12 @@
           });
         }
 
-        // World resource nodes, beacons, relays, portals & Silent Core Nexus
+        // World resource nodes, fruit trees, medicinal herbs, mine veins, relays, portals & Teleport Hub
         for (const n of nodes) {
           drawables.push({
             depth: Math.hypot(n.x - cam.x, n.z - cam.z),
             draw: () => {
-              if (n.kind === 'resource' && n.remaining <= 0) {
+              if ((n.kind === 'resource' || n.kind === 'fruit' || n.kind === 'herb' || n.kind === 'mine') && n.remaining <= 0) {
                 const p = project(n.x, 0.5, n.z, cam);
                 if (p) queueLabel(`Respawn ${Math.ceil(n.respawnTimer)}s`, p.sx, p.sy, 'rgba(226,232,240,0.7)', '10px monospace', p.depth, 0, 14);
                 return;
@@ -3000,7 +3365,7 @@
 
         // Resources, Gold Discovery Beacons, Relays & Portals
         for (const n of nodes) {
-          if (n.kind === 'resource' && n.remaining <= 0) continue;
+          if ((n.kind === 'resource' || n.kind === 'fruit' || n.kind === 'herb' || n.kind === 'mine') && n.remaining <= 0) continue;
           if (n.singleUse && n.used) continue;
           const nx = cx + n.x * scale;
           const ny = cy - n.z * scale;
@@ -3020,6 +3385,22 @@
             ctx.lineWidth = 1;
             ctx.fillRect(nx - 4, ny - 4, 8, 8);
             ctx.strokeRect(nx - 4, ny - 4, 8, 8);
+          } else if (n.kind === 'transit') {
+            ctx.fillStyle = '#a855f7';
+            ctx.beginPath();
+            ctx.arc(nx, ny, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#67e8f9';
+            ctx.lineWidth = 1.2;
+            ctx.stroke();
+          } else if (n.kind === 'fruit' || n.kind === 'herb') {
+            ctx.fillStyle = n.kind === 'fruit' ? '#4ade80' : '#10b981';
+            ctx.beginPath();
+            ctx.arc(nx, ny, 2.8, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (n.kind === 'mine') {
+            ctx.fillStyle = '#22d3ee';
+            ctx.fillRect(nx - 2.6, ny - 2.6, 5.2, 5.2);
           } else if (n.kind === 'relay') {
             ctx.fillStyle = n.color;
             ctx.beginPath();
@@ -3139,7 +3520,7 @@
         }
 
         for (const n of nodes) {
-          if (n.kind === 'resource' && n.remaining === 0) {
+          if ((n.kind === 'resource' || n.kind === 'fruit' || n.kind === 'herb' || n.kind === 'mine') && n.remaining === 0) {
             n.respawnTimer -= dt;
             if (n.respawnTimer <= 0) {
               n.remaining = n.maxHarvests;
@@ -3369,6 +3750,13 @@
 
       // Input handlers
       window.addEventListener('keydown', (e) => {
+        if (worldModalOpen) {
+          if (e.code === 'Escape') {
+            document.getElementById('worldOverlay').classList.add('hidden');
+            worldModalOpen = false;
+          }
+          return;
+        }
         if (avatarModalOpen) {
           if (e.code === 'Escape') {
             document.getElementById('avatarOverlay').classList.add('hidden');
@@ -3512,9 +3900,42 @@
         avatarProfile.photoDataUrl = '';
         avatarPhotoImg = null;
         saveAvatar();
-        renderAvatarPreview();
-        showToast('Face photo cleared.');
+        openAvatarModal();
+        showToast('Switched back to AI preset.');
       });
+      for (const btn of document.querySelectorAll('.aiPresetBtn')) {
+        btn.addEventListener('click', () => {
+          applyAvatarPreset(btn.dataset.preset);
+          showToast(`Selected ${AI_AVATAR_PRESETS[btn.dataset.preset].label}`);
+        });
+      }
+
+      // World, Transit & Fast-Travel Teleportation Hub
+      document.getElementById('worldBtn').addEventListener('click', openWorldModal);
+      document.getElementById('worldCloseBtn').addEventListener('click', () => {
+        document.getElementById('worldOverlay').classList.add('hidden');
+        worldModalOpen = false;
+      });
+      for (const btn of document.querySelectorAll('.fastTravelBtn')) {
+        btn.addEventListener('click', () => {
+          const region = btn.dataset.region || 'ashlands';
+          const tx = Number(btn.dataset.x ?? 0);
+          const tz = Number(btn.dataset.z ?? 2.2);
+          document.getElementById('worldOverlay').classList.add('hidden');
+          worldModalOpen = false;
+          if (currentRegion !== region) {
+            switchRegion(region, tx, tz);
+          } else {
+            player.x = tx;
+            player.z = tz;
+            player.y = 0;
+            player.vy = 0;
+            sfx.discovery();
+            showToast(`Teleported to ${btn.querySelector('div').textContent}`);
+            syncHud();
+          }
+        });
+      }
 
       loadAvatar();
       initWorld();

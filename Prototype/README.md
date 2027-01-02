@@ -20,9 +20,17 @@ Double-click `index.html` in Chrome, Edge, or Firefox (no server or internet req
 | **API: Offline / LIVE** | Optional sync to `http://localhost:3000/api` (dev-login, Bearer auth, vitals `PATCH`, storm `world-events`, discovery unlocks, **Redis shard presence**) |
 | **Co-op: N** | Live survivor presence: **open 2+ tabs** for instant offline multi-tab co-op (`BroadcastChannel`, incl. Territory Relay, **Storm**, **`[P]` Ping Beacon**, & **Squad Comms** sync), or enable **API: LIVE** for Redis-backed cross-client presence |
 | **`P` / Comms** | Drop a **10 s tactical Ping Beacon** (`[P]`) or send **Squad Comms** / quick radio presets below the Server Authority Log |
-| **`Avatar` button** | Open **Character & Identity Creator** (**Anime Sci-Fi** / **Human Tactical**, 5 hair styles, 22 color swatches, Callsign, & **local Face Photo upload**) |
+| **`Avatar` button** | Open **Character & Identity Creator** (**4 offline AI-generated Anime & Realistic Human portraits**, 5 hair styles, 22 swatches, Callsign, & **local Face Photo upload**) |
+| **`World & Transit`** | Open **Ashlands Republic — Living World, Transit & Asset Atlas** (2 wide AI murals, **6 Fast-Travel buttons**, full district & asset directory) |
 
-## World Features (`Phase 13–29`)
+## World Features (`Phase 13–30`)
+- **AI-Generated Anime & Realistic Human Characters (`Phase 30`)**:
+  - Live **circular HUD Portrait badge** inside the top-left Survival card showing your chosen AI character preset (`Anime Hero`, `Anime Scientist`, `Human Ranger`, `Human Medic` from `Prototype/assets/*.jpg`, `~21–33 KB` each) or your uploaded Face Photo.
+  - All 6 AI-generated assets (`assets/*.jpg`) total just **`332 KB`** for instant offline loading on low-spec laptops (`4 GB RAM / 1 GB VRAM`).
+- **Living Town, Transportation, Gardens & Mines (`Phase 30`)**:
+  - **City, Village & Roads**: Distant **Dead City skyline**, **Survivor Village Home**, **paved asphalt road** with dashed yellow centerlines & glowing streetlights.
+  - **Transportation**: **Live moving sleek Maglev Train**, **Airport / VTOL Dropship Pad** with parked hovering shuttle, underground **Broken Metro** station, and **Teleportation Center** warp dome (`[E]` opens fast-travel!).
+  - **Botanical Garden, Fruits & Medicinal Herbs**: **Ash Apple** & **Bio-Citrus** trees (`[E]` pick → `+22 Hun, +15 Hyd, +1 Ration`), **Medicinal Bio-Aloe** raised bed (`[E]` harvest → `+25 HP, -20 RAD, +1 Anti-Rad`), and **Iron & Crystal Mine** vein + ore cart (`[E]` mine → `+4 Scrap, +1 Anti-Rad`).
 - **Character & Identity Creator (`Phase 29`)**:
   - Click **`Avatar`** in the header to customize your survivor with a live animated preview canvas (`#avatarPreviewCanvas`).
   - Switch between **Anime Sci-Fi** (expressive anime eyes, highlights, blush/smile) and **Human Tactical** (sleek holographic visor & tactical brow), choose **5 hair styles** (`Anime Spiky`, `Sleek Bob`, `Long Ponytail`, `Ranger Hood`, `Tactical Buzz`), customize **Skin Tone / Hair Color / Armor Suit / Eyes & Visor**, and set your **Callsign**.
@@ -31,10 +39,8 @@ Double-click `index.html` in Chrome, Edge, or Firefox (no server or internet req
   - **Articulated Characters & Enemies**: Flowing faction cape, armor chestplate, shoulder pauldrons, backpack thrusters, walking stride, held Pulse Pistol, `Infected` & `Ash Stalker` silhouettes, and the towering **`Ashlands Colossus`** World Boss (spiked pauldrons, horned visor crown, pulsing chest core).
   - **Regional Landmarks & Dungeons**: Multi-tier **`Shelter Zero Bunker`** (airlock blast door, O2/fuel tanks, blinking comms mast), **`Broken Metro — Sector 4`** (3 ribbed vaulted tunnel arches, hazard yellow strips, hanging cyan lamps), and **`The Convergence Sanctum`** (stepped dais, 4 hovering rune monoliths, cosmic **`Silent Core Nexus`**).
   - **Upgradeable Structures & Props**: Multi-part reinforced walls, rotating-core Calamity Shields, tilted solar arrays, twin-barrel auto-turrets, illuminated hydroponics pods, clustered resource wrecks, waving Relay flags, stargate portals, and beacon masts.
-- **Full 3D Rigged Character Upgrade Path (UE 5.5 & Godot 4)**:
-  - **Realistic Human Characters**: Create/scan your face in **MetaHuman Creator** (UE 5.5 native) or **Character Creator / Ready Player Me** (`.fbx`/`.glb` for Godot 4).
-  - **Anime Characters**: Sculpt free custom anime avatars in **VRoid Studio**, export `.vrm`, and import via **VRM4U** (UE 5.5) or **godot-vrm** (Godot 4).
-  - **Buildings, Dungeons & Props**: Generate textured `.glb`/`.fbx` meshes via **Meshy** / **Quixel Megascans** / **Blender** and swap into `Content/` (UE 5.5) or `Clients/Godot4/assets/`.
+- **Full 3D Rigged Asset Production Pipeline (`UE 5.5` & `Godot 4`)**:
+  - See [Documentation/WORLD_ASSETS_PIPELINE.md](../Documentation/WORLD_ASSETS_PIPELINE.md) for the complete mapping of **MetaHuman** (realistic humans / face scans), **VRoid Studio `.vrm`** (anime avatars), **Meshy AI / Blender / Quixel Megascans / UE 5.5 PCG** across cities, villages, countries, dungeons, mines, roads, airports, metro, trains, gardens, fruits, medicinal herbs, property, and life activities.
 - **Living Settlements Power Grid**: Shelter Zero provides **`+6 kW`** baseline; each **Solar Panel** adds **`+10 kW`**. **Calamity Shields** (`-4 kW`), **Auto-Turrets** (`-3 kW`, `9.5 m` auto-fire), and **Hydroponics Pods** (`-2 kW`, `+1 Ration / 25 s`) run only while grid power balance is `>= 0` (brownout pauses automation & shields until you add Solar!).
 - **Tactical Ashlands Radar Minimap** (bottom-right of canvas): tracks player cone, resources, **gold pulsing Discovery Beacons**, `Infected` enemies, Crimson Anomaly, placed walls/floors, solar panels, turrets, hydroponics, and Calamity Shield rings.
 - **Enemies & World Boss (`Phase 15`)**:
