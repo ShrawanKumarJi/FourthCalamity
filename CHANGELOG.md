@@ -84,3 +84,6 @@ All notable changes merged into `main` on [ShrawanKumarJi/FourthCalamity](https:
   - Wired **Genesis Collective** radiation multiplier (`0.7x`) into `UFCSurvivalComponent::UpdateSurvival()`
   - Wired **Outlanders** scrap bonus (`+1` for `scrap_metal`) and `RecordHarvest(1)` into `AFCResourceNode::Interact_Implementation()`
   - Wired **Vanguard** weapon damage bonus (`+5.0f`) into `AFCWeaponBase::Server_Fire_Implementation()`
+- **PR #22 (Phase 22 Godot 4 Enemy Roster — Stalker, Colossus World Boss & Overcharged Pulse):**
+  - Extended `InfectedEnemy` (`Clients/Godot4/scripts/infected_enemy.gd`) with `enemy_kind` (`infected`, `stalker`, `boss`), **`Ashlands Colossus`** `Charge → Shockwave Slam` (`4.8 m`), `Enraged` `<50% HP` phase, `bonus_loot` (`calamity_core`), and `xp_reward` (`25 / 30 / 150 XP`)
+  - Added Tier-5 `calamity_core` and `overcharge` recipe (`4 Scrap + 1 Core → +15` perm damage via **`[U]`** hotkey), Boss HP/SLAM HUD line, and enemy-specific kill rewards in `player_controller.gd`

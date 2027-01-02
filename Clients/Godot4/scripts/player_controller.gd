@@ -113,7 +113,10 @@ func _ready() -> void:
 			enemy.killed.connect(func(item_id: String, qty: int) -> void:
 				_kills += 1
 				inventory.add_item(item_id, qty)
-				_award_xp(25)
+				if enemy is InfectedEnemy and not enemy.bonus_loot_item_id.is_empty() and enemy.bonus_loot_amount > 0:
+					inventory.add_item(enemy.bonus_loot_item_id, enemy.bonus_loot_amount)
+				var reward_xp: int = int(enemy.xp_reward) if enemy is InfectedEnemy else 25
+				_award_xp(reward_xp)
 				_evaluate_story()
 				_refresh_hud()
 			)
@@ -176,6 +179,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.physical_keycode == KEY_J:
 			_faction_idx = (_faction_idx + 1) % FACTIONS.size()
 			_api_status = "FAC:" + _get_faction_id().to_upper()
+		elif event.physical_keycode == KEY_U and inventory.craft("overcharge"):
+			_api_status = "OVERCHARGED!"
 		elif event.physical_keycode == KEY_O:
 			_sync_to_backend()
 		elif event.physical_keycode == KEY_K:
@@ -260,7 +265,8 @@ func _try_fire() -> void:
 	if weapon_ray.is_colliding():
 		var hit := weapon_ray.get_collider()
 		if hit is InfectedEnemy:
-			var dmg: float = weapon_damage + (5.0 if _get_faction_id() == "vanguard" else 0.0)
+			var overcharge_bonus: float = 15.0 * float(inventory.get_count("pulse_upgrade"))
+			var dmg: float = weapon_damage + overcharge_bonus + (5.0 if _get_faction_id() == "vanguard" else 0.0)
 			hit.apply_damage(dmg)
 	_refresh_hud()
 
@@ -369,7 +375,15 @@ func _refresh_hud() -> void:
 	var grid: Dictionary = building.get_power_grid()
 	var pwr_tag := "+%d/-%dkW%s" % [int(grid["produced"]), int(grid["used"]), "" if bool(grid["powered"]) else " BROWNOUT"]
 	var fac: Dictionary = _get_faction()
-	stats_label.text = "HP %.0f | HUN %.0f | HYD %.0f | RAD %.0f | %s (%d XP) | Scrap %d | Ammo %d/%d | %s\nPWR %s | Faction [J]: %s (%s) | Story %d/%d: %s | %s" % [
+	var boss_tag := ""
+	for en in get_tree().get_nodes_in_group("enemies"):
+		if en is InfectedEnemy and en.enemy_kind == "boss" and en.state != "Dead":
+			var d: float = Vector2(en.global_position.x - global_position.x, en.global_position.z - global_position.z).length()
+			if d <= 16.0 or en.hp < en.max_hp:
+				var phase := " [SLAM!]" if en.state == "Charge" else (" [ENRAGED]" if en.is_enraged() else "")
+				boss_tag = "\nCOLOSSUS %.0f/%.0f HP%s" % [en.hp, en.max_hp, phase]
+				break
+	stats_label.text = "HP %.0f | HUN %.0f | HYD %.0f | RAD %.0f | %s (%d XP) | Scrap %d | Core %d | Ammo %d/%d | %s\nPWR %s | Faction [J]: %s (%s) | Story %d/%d: %s | %s%s" % [
 		survival.health,
 		survival.hunger,
 		survival.hydration,
@@ -377,6 +391,7 @@ func _refresh_hud() -> void:
 		_get_rank(),
 		_xp,
 		inventory.get_count("scrap_metal"),
+		inventory.get_count("calamity_core"),
 		_ammo,
 		mag_size,
 		state_tag,
@@ -387,4 +402,5 @@ func _refresh_hud() -> void:
 		STORY_CHAPTERS.size(),
 		_active_story_label(),
 		_api_status,
+		boss_tag,
 	]
