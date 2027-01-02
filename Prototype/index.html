@@ -62,6 +62,7 @@
       <div class="flex flex-wrap items-center gap-1.5 text-xs">
         <button id="sfxBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer">SFX: ON</button>
         <button id="syncApiBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium cursor-pointer">API: Offline</button>
+        <span id="peerBadge" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono text-cyan-300">Co-op: 1</span>
         <button id="stormBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer">Storm: Calm</button>
         <button id="saveBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer">Save</button>
         <button id="loadBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer">Load</button>
@@ -996,6 +997,7 @@
           const firstClaim = !prevOwner;
           claimedRelays[target.zoneId] = playerFaction;
           target.color = fac.color;
+          broadcastRelayClaim(target.zoneId, playerFaction);
           sfx.discovery();
           if (firstClaim) {
             const gotXp = awardXp(100);
@@ -1244,6 +1246,127 @@
           });
           if (res.ok) logEvent(`[API] Synced discovery ${discoveryId}`, 'ok');
         } catch { /* non-fatal */ }
+      }
+
+      // Dual-mode Co-Op Presence: offline multi-tab BroadcastChannel + online Redis /api/shards/:shardId/presence
+      const COOP_SHARD_ID = 'ashlands-local';
+      const localPeerId = `surv-${Math.random().toString(36).slice(2, 8)}`;
+      const localPeerName = `Runner-${localPeerId.slice(-4).toUpperCase()}`;
+      const remotePeers = new Map();
+      let coopBroadcastTimer = 0;
+      let coopApiTimer = 0;
+      const coopChannel = (typeof BroadcastChannel !== 'undefined')
+        ? new BroadcastChannel('fourth_calamity_coop_v1')
+        : null;
+
+      function applyIncomingPeer(msg) {
+        if (!msg || !msg.peerId || msg.peerId === localPeerId) return;
+        remotePeers.set(msg.peerId, {
+          peerId: msg.peerId,
+          name: String(msg.name || 'Survivor'),
+          regionId: String(msg.regionId || 'ashlands'),
+          factionId: String(msg.factionId || 'vanguard'),
+          x: Number(msg.x) || 0,
+          y: Number(msg.y) || 0,
+          z: Number(msg.z) || 0,
+          lastSeenMs: Date.now(),
+        });
+      }
+
+      if (coopChannel) {
+        coopChannel.onmessage = (ev) => {
+          const msg = ev && ev.data;
+          if (!msg) return;
+          if (msg.type === 'presence') {
+            applyIncomingPeer(msg);
+          } else if (msg.type === 'relay' && msg.zoneId && msg.factionId) {
+            claimedRelays[msg.zoneId] = msg.factionId;
+            const fac = FACTIONS.find((f) => f.id === msg.factionId);
+            for (const reg of Object.values(regions)) {
+              for (const n of reg.nodes) {
+                if (n.kind === 'relay' && n.zoneId === msg.zoneId && fac) n.color = fac.color;
+              }
+            }
+            logEvent(`[CO-OP] ${msg.zoneId} relay synced (${fac ? fac.name : msg.factionId})`, 'build');
+          }
+        };
+      }
+
+      function broadcastRelayClaim(zoneId, factionId) {
+        if (coopChannel) {
+          coopChannel.postMessage({ type: 'relay', zoneId, factionId });
+        }
+      }
+
+      async function syncCoopWithApi() {
+        if (!liveApi.enabled || !liveApi.characterId) return;
+        try {
+          await fetch(`${API_BASE}/shards/${COOP_SHARD_ID}/presence`, {
+            method: 'POST',
+            headers: liveApiHeaders(),
+            body: JSON.stringify({
+              characterId: liveApi.characterId,
+              displayName: localPeerName,
+              regionId: currentRegion,
+              factionId: playerFaction,
+              x: Number(player.x.toFixed(2)),
+              y: Number(player.y.toFixed(2)),
+              z: Number(player.z.toFixed(2)),
+            }),
+          });
+          const res = await fetch(`${API_BASE}/shards/${COOP_SHARD_ID}/presence?regionId=${encodeURIComponent(currentRegion)}`, {
+            headers: liveApiHeaders(),
+          });
+          if (!res.ok) return;
+          const list = await res.json();
+          if (Array.isArray(list)) {
+            for (const p of list) {
+              if (p.characterId && p.characterId !== liveApi.characterId) {
+                applyIncomingPeer({
+                  peerId: `api-${p.characterId}`,
+                  name: p.displayName,
+                  regionId: p.regionId,
+                  factionId: p.factionId,
+                  x: p.x,
+                  y: p.y,
+                  z: p.z,
+                });
+              }
+            }
+          }
+        } catch { /* non-fatal */ }
+      }
+
+      function tickCoopPresence(dt) {
+        coopBroadcastTimer += dt;
+        if (coopBroadcastTimer >= 0.6) {
+          coopBroadcastTimer = 0;
+          if (coopChannel) {
+            coopChannel.postMessage({
+              type: 'presence',
+              peerId: localPeerId,
+              name: localPeerName,
+              regionId: currentRegion,
+              factionId: playerFaction,
+              x: player.x,
+              y: player.y,
+              z: player.z,
+            });
+          }
+          const nowMs = Date.now();
+          for (const [id, peer] of remotePeers.entries()) {
+            if (nowMs - peer.lastSeenMs > 12000) remotePeers.delete(id);
+          }
+          const badge = document.getElementById('peerBadge');
+          if (badge) badge.textContent = `Co-op: ${1 + remotePeers.size}`;
+        }
+        if (liveApi.enabled) {
+          coopApiTimer += dt;
+          if (coopApiTimer >= 1.5) {
+            coopApiTimer = 0;
+            syncCoopWithApi();
+          }
+        }
       }
 
       function saveGame() {
@@ -2013,6 +2136,22 @@
           });
         }
 
+        // Remote co-op survivors (same region)
+        for (const peer of remotePeers.values()) {
+          if (peer.regionId !== currentRegion) continue;
+          const fac = FACTIONS.find((f) => f.id === peer.factionId);
+          const col = fac ? fac.color : '#22d3ee';
+          drawables.push({
+            depth: Math.hypot(peer.x - cam.x, peer.z - cam.z),
+            draw: () => {
+              drawBox(peer.x, peer.y, peer.z, 0.54, 1.35, 0.42, col, false, cam, 0.92, '#ffffff');
+              drawBox(peer.x, peer.y + 1.35, peer.z, 0.36, 0.36, 0.36, '#e0f2fe', false, cam, 0.95, col);
+              const lbl = project(peer.x, peer.y + 2.15, peer.z, cam);
+              if (lbl) queueLabel(`${peer.name} [CO-OP]`, lbl.sx, lbl.sy, col, 'bold 10px sans-serif', lbl.depth, 3, 28);
+            },
+          });
+        }
+
         // Survivor pawn
         drawables.push({
           depth: Math.hypot(player.x - cam.x, player.z - cam.z),
@@ -2231,6 +2370,21 @@
           }
         }
 
+        // Remote co-op survivors (same region)
+        for (const peer of remotePeers.values()) {
+          if (peer.regionId !== currentRegion) continue;
+          const prx = cx + peer.x * scale;
+          const pry = cy - peer.z * scale;
+          const fac = FACTIONS.find((f) => f.id === peer.factionId);
+          ctx.fillStyle = fac ? fac.color : '#22d3ee';
+          ctx.beginPath();
+          ctx.arc(prx, pry, 3.3, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
         // Player arrow + facing cone
         const px = cx + player.x * scale;
         const py = cy - player.z * scale;
@@ -2264,6 +2418,7 @@
         const dt = Math.min(0.05, (now - lastTime) / 1000);
         lastTime = now;
         simTime += dt;
+        tickCoopPresence(dt);
 
         for (const a of ashParticles) {
           a.x += dt * 0.4 * a.s;

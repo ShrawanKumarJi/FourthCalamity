@@ -30,6 +30,10 @@ All notable changes merged into `main` on [ShrawanKumarJi/FourthCalamity](https:
 - **PR #9 (Final VM Polish & Sync):**
   - Wired `[O]` backend sync hotkey in `Clients/Godot4/scripts/player_controller.gd`
   - Updated root `README.md` and added `CHANGELOG.md`
+
+## [0.2.0-alpha] — 2027-01-02
+*Tagged release on `main` @ `b33592f` ([v0.2.0-alpha](https://github.com/ShrawanKumarJi/FourthCalamity/releases/tag/v0.2.0-alpha)).*
+
 - **PR #10 (Phase 10 Security & Session Enforcement Hardening):**
   - Global `SessionGuard` (`AUTH_ENFORCEMENT=optional|strict`, forced `strict` when `NODE_ENV=production`) with `@Public()` and `@RequireServerKey()` decorators and timing-safe `X-Server-Key` comparison
   - Env-gated `CORS_ALLOWED_ORIGINS` allowlist + HTTP security headers (`nosniff`, `DENY`, `no-referrer`)
@@ -87,3 +91,9 @@ All notable changes merged into `main` on [ShrawanKumarJi/FourthCalamity](https:
 - **PR #22 (Phase 22 Godot 4 Enemy Roster — Stalker, Colossus World Boss & Overcharged Pulse):**
   - Extended `InfectedEnemy` (`Clients/Godot4/scripts/infected_enemy.gd`) with `enemy_kind` (`infected`, `stalker`, `boss`), **`Ashlands Colossus`** `Charge → Shockwave Slam` (`4.8 m`), `Enraged` `<50% HP` phase, `bonus_loot` (`calamity_core`), and `xp_reward` (`25 / 30 / 150 XP`)
   - Added Tier-5 `calamity_core` and `overcharge` recipe (`4 Scrap + 1 Core → +15` perm damage via **`[U]`** hotkey), Boss HP/SLAM HUD line, and enemy-specific kill rewards in `player_controller.gd`
+
+## [0.3.0-alpha] — Unreleased
+- **PR #23 (Phase 23 Live Co-Op Shard Presence — Redis API & Browser Multi-Tab Co-Op):**
+  - Added authenticated **`POST /api/shards/:shardId/presence`** and **`GET /api/shards/:shardId/presence`** endpoints (`ShardsController` / `ShardsService`) backed by Redis TTL (`15 s`) with automatic stale-member pruning (`34` REST endpoints, `18/18` unit tests)
+  - Added dual-mode **Co-Op Presence** in `Prototype/index.html`: zero-server multi-tab co-op via **`BroadcastChannel`** (syncs positions, factions, regions, & Territory Relay claims) + online Redis polling when **`API: LIVE`** is enabled
+  - Renders remote survivors as faction-colored 3D pawns with floating nameplates, radar minimap dots, and a live **`Co-op: N`** header badge
