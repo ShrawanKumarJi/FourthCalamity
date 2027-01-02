@@ -19,7 +19,7 @@ A lightweight native **Godot 4.3+ (`gl_compatibility` / OpenGL 3)** client tailo
 | `U` | Craft **Overcharged Pulse** (`4 Scrap + 1 Calamity Core → +15` perm damage) |
 | `1` / `2` / `3` | Consume Ration / Water / Anti-Rad |
 | `K` / `L` | Save / Load local state (`v2`: `user://fourth_calamity_save.json` — vitals, XP/rank, faction, story chapters, inventory, discoveries, structures) |
-| `O` | Sync survival vitals & unlocked discoveries to `Backend/` API (`http://127.0.0.1:3000/api`) |
+| `O` | Sync survival vitals, unlocked discoveries, & **Redis shard presence** (`Co-op N` HUD readout) to `Backend/` API (`http://127.0.0.1:3000/api`) |
 
 ## Included Scripts
 - `scripts/player_controller.gd` — Full vertical slice controller (interaction, discovery XP/Rank, **4 Factions w/ perks**, **Story Tracker `Prologue → Ch 4`**, crafting, **Overcharged Pulse `[U]`**, Boss HUD readout, building, combat, storms, **v2 local save/load**)

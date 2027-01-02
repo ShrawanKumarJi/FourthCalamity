@@ -18,8 +18,8 @@ Double-click `index.html` in Chrome, Edge, or Firefox (no server or internet req
 | **Storm** button | Trigger/clear a **Radiation Storm** (`+6 RAD/sec` unshielded; blocked by **powered** Calamity Shields) |
 | **Save / Load** | Persist world state (`v2`: vitals, structures, XP, discovered logs, storm) in `localStorage` |
 | **API: Offline / LIVE** | Optional sync to `http://localhost:3000/api` (dev-login, Bearer auth, vitals `PATCH`, storm `world-events`, discovery unlocks, **Redis shard presence**) |
-| **Co-op: N** | Live survivor presence: **open 2+ tabs** for instant offline multi-tab co-op (`BroadcastChannel`, incl. Territory Relay, **Storm**, & **`[P]` Ping Beacon** sync), or enable **API: LIVE** for Redis-backed cross-client presence |
-| **`P`** | Drop a **10 s tactical Ping Beacon** visible in 3D & pulsing on the radar minimap (shared across co-op tabs) |
+| **Co-op: N** | Live survivor presence: **open 2+ tabs** for instant offline multi-tab co-op (`BroadcastChannel`, incl. Territory Relay, **Storm**, **`[P]` Ping Beacon**, & **Squad Comms** sync), or enable **API: LIVE** for Redis-backed cross-client presence |
+| **`P` / Comms** | Drop a **10 s tactical Ping Beacon** (`[P]`) or send **Squad Comms** / quick radio presets below the Server Authority Log |
 
 ## World Features (`Phase 13–17`)
 - **Living Settlements Power Grid**: Shelter Zero provides **`+6 kW`** baseline; each **Solar Panel** adds **`+10 kW`**. **Calamity Shields** (`-4 kW`), **Auto-Turrets** (`-3 kW`, `9.5 m` auto-fire), and **Hydroponics Pods** (`-2 kW`, `+1 Ration / 25 s`) run only while grid power balance is `>= 0` (brownout pauses automation & shields until you add Solar!).
