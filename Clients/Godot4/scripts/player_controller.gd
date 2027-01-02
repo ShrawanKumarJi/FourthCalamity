@@ -64,6 +64,9 @@ var _visited_convergence: bool = false
 var _ending_id: String = ""
 var _ending_prompt_open: bool = false
 var _landmarks: Array[WorldLandmark] = []
+var _env: Environment = null
+var _sun: DirectionalLight3D = null
+var _last_atmo_key: String = ""
 var _peer_count: int = 1
 var _api_status: String = "Offline"
 
@@ -120,6 +123,65 @@ func _active_story_label() -> String:
 			return str(ch["title"])
 	return "Ending: %s" % _ending_id.to_upper() if not _ending_id.is_empty() else "All chapters complete!"
 
+func _setup_atmosphere() -> void:
+	var root := get_parent()
+	if root == null:
+		return
+	_sun = root.get_node_or_null("DirectionalLight3D") as DirectionalLight3D
+	var existing := root.get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if existing != null and existing.environment != null:
+		_env = existing.environment
+	else:
+		var we := WorldEnvironment.new()
+		_env = Environment.new()
+		_env.background_mode = Environment.BG_COLOR
+		_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		_env.ambient_light_energy = 0.55
+		_env.fog_enabled = true
+		we.environment = _env
+		root.add_child.call_deferred(we)
+	_apply_atmosphere()
+
+func _apply_atmosphere() -> void:
+	if _env == null:
+		return
+	var key := "%s:%s" % [_current_region, "storm" if (_storm_active and _current_region == "ashlands") else "calm"]
+	if key == _last_atmo_key:
+		return
+	_last_atmo_key = key
+	if _current_region == "convergence":
+		_env.background_color = Color(0.17, 0.03, 0.28, 1.0)
+		_env.ambient_light_color = Color(0.75, 0.35, 0.92, 1.0)
+		_env.fog_light_color = Color(0.36, 0.07, 0.52, 1.0)
+		_env.fog_density = 0.024
+		if _sun != null:
+			_sun.light_color = Color(0.94, 0.67, 0.99, 1.0)
+			_sun.light_energy = 1.15
+	elif _current_region == "broken_metro":
+		_env.background_color = Color(0.03, 0.11, 0.15, 1.0)
+		_env.ambient_light_color = Color(0.18, 0.56, 0.68, 1.0)
+		_env.fog_light_color = Color(0.06, 0.18, 0.24, 1.0)
+		_env.fog_density = 0.032
+		if _sun != null:
+			_sun.light_color = Color(0.40, 0.91, 0.98, 1.0)
+			_sun.light_energy = 0.72
+	elif _storm_active:
+		_env.background_color = Color(0.29, 0.14, 0.08, 1.0)
+		_env.ambient_light_color = Color(0.85, 0.50, 0.18, 1.0)
+		_env.fog_light_color = Color(0.54, 0.28, 0.12, 1.0)
+		_env.fog_density = 0.042
+		if _sun != null:
+			_sun.light_color = Color(1.0, 0.70, 0.28, 1.0)
+			_sun.light_energy = 0.88
+	else:
+		_env.background_color = Color(0.11, 0.13, 0.18, 1.0)
+		_env.ambient_light_color = Color(0.62, 0.66, 0.74, 1.0)
+		_env.fog_light_color = Color(0.22, 0.19, 0.18, 1.0)
+		_env.fog_density = 0.012
+		if _sun != null:
+			_sun.light_color = Color(1.0, 0.91, 0.83, 1.0)
+			_sun.light_energy = 1.0
+
 func _spawn_world_landmarks() -> void:
 	var root := get_parent()
 	if root == null:
@@ -155,6 +217,7 @@ func _apply_region_visibility() -> void:
 				var owner_id := str(_claimed_relays[lm.zone_id])
 				if FACTION_COLORS.has(owner_id):
 					lm.set_tint(FACTION_COLORS[owner_id])
+	_apply_atmosphere()
 
 func _switch_region(target_region: String, dest_pos: Vector3) -> void:
 	_current_region = target_region
@@ -196,6 +259,7 @@ func _ready() -> void:
 				_evaluate_story()
 				_refresh_hud()
 			)
+	_setup_atmosphere()
 	_spawn_world_landmarks()
 	_refresh_hud()
 
@@ -304,6 +368,7 @@ func _update_storm_and_shield(delta: float) -> void:
 	survival.is_shielded = building.is_point_shielded(global_position) or _current_region != "ashlands"
 	var base_rad: float = 6.0 if (_storm_active and not survival.is_shielded and _current_region == "ashlands") else 0.0
 	survival.radiation_exposure_per_tick = base_rad * (0.7 if _get_faction_id() == "genesis" else 1.0)
+	_apply_atmosphere()
 
 func _update_interaction_target() -> void:
 	if _ending_prompt_open:
