@@ -92,7 +92,9 @@ All notable changes merged into `main` on [ShrawanKumarJi/FourthCalamity](https:
   - Extended `InfectedEnemy` (`Clients/Godot4/scripts/infected_enemy.gd`) with `enemy_kind` (`infected`, `stalker`, `boss`), **`Ashlands Colossus`** `Charge → Shockwave Slam` (`4.8 m`), `Enraged` `<50% HP` phase, `bonus_loot` (`calamity_core`), and `xp_reward` (`25 / 30 / 150 XP`)
   - Added Tier-5 `calamity_core` and `overcharge` recipe (`4 Scrap + 1 Core → +15` perm damage via **`[U]`** hotkey), Boss HP/SLAM HUD line, and enemy-specific kill rewards in `player_controller.gd`
 
-## [0.3.0-alpha] — Unreleased
+## [0.3.0-alpha] — 2027-01-02
+*Tagged release on `main` @ `f1d6490` ([v0.3.0-alpha](https://github.com/ShrawanKumarJi/FourthCalamity/releases/tag/v0.3.0-alpha)).*
+
 - **PR #23 (Phase 23 Live Co-Op Shard Presence — Redis API & Browser Multi-Tab Co-Op):**
   - Added authenticated **`POST /api/shards/:shardId/presence`** and **`GET /api/shards/:shardId/presence`** endpoints (`ShardsController` / `ShardsService`) backed by Redis TTL (`15 s`) with automatic stale-member pruning (`34` REST endpoints, `18/18` unit tests)
   - Added dual-mode **Co-Op Presence** in `Prototype/index.html`: zero-server multi-tab co-op via **`BroadcastChannel`** (syncs positions, factions, regions, & Territory Relay claims) + online Redis polling when **`API: LIVE`** is enabled
@@ -106,3 +108,8 @@ All notable changes merged into `main` on [ShrawanKumarJi/FourthCalamity](https:
   - Wired `backend.send_presence()`, `backend.fetch_presence()`, and `_peer_count` (`Co-op %d` HUD readout) into `Clients/Godot4/scripts/player_controller.gd` on `[O]` sync
 - **PR #26 (Phase 26 UE 5.5 Redis Shard Presence — Full 3-Client Parity):**
   - Added `SendPresence()`, `FetchPresence()`, and `OnPresenceResponse` (plus body-less `GET` handling in `SendJson()`) to `UFCBackendClientSubsystem` so UE 5.5 joins the same Redis presence pool as the browser prototype and Godot 4 client
+
+## [0.4.0-alpha] — Unreleased
+- **PR #27 (Phase 27 Godot 4 Full 3-Region, Territory Relays & 3-Ending Parity):**
+  - Added `Clients/Godot4/scripts/world_landmark.gd` (`WorldLandmark`): runtime interactable **Territory Relays** (`rust_district`, `metro_hub`, `+100 XP` first capture), **Region Portals** (`ashlands ↔ broken_metro ↔ convergence`), and **Silent Core Nexus** (keeps `main.tscn` `load_steps=22` unchanged)
+  - Expanded Godot Story Tracker to all **7 chapters (`Prologue → Ch 6`)**, suppressed storm radiation outside `ashlands`, added `[1]/[2]/[3]` ending selection (**Preserve / Adapt / Cooperate**, `+250 XP` on first choice), and bumped local save to **`version: 3`** (backward-compatible with `v1` & `v2`)
