@@ -1253,6 +1253,7 @@
       const localPeerId = `surv-${Math.random().toString(36).slice(2, 8)}`;
       const localPeerName = `Runner-${localPeerId.slice(-4).toUpperCase()}`;
       const remotePeers = new Map();
+      let coopPings = [];
       let coopBroadcastTimer = 0;
       let coopApiTimer = 0;
       const coopChannel = (typeof BroadcastChannel !== 'undefined')
@@ -1273,12 +1274,56 @@
         });
       }
 
+      function addCoopPing(ping) {
+        if (!ping) return;
+        coopPings.push({
+          name: String(ping.name || 'Survivor'),
+          regionId: String(ping.regionId || 'ashlands'),
+          x: Number(ping.x) || 0,
+          z: Number(ping.z) || 0,
+          color: String(ping.color || '#38bdf8'),
+          until: simTime + 10.0,
+        });
+        if (coopPings.length > 8) coopPings = coopPings.slice(-8);
+      }
+
+      function dropCoopPing() {
+        const fac = getActiveFaction();
+        const px = player.x + Math.sin(player.yaw) * 3.0;
+        const pz = player.z + Math.cos(player.yaw) * 3.0;
+        const ping = { type: 'ping', name: localPeerName, regionId: currentRegion, x: px, z: pz, color: fac.color };
+        addCoopPing(ping);
+        if (coopChannel) coopChannel.postMessage(ping);
+        sfx.discovery();
+        logEvent(`[PING] Dropped beacon at (${px.toFixed(1)}, ${pz.toFixed(1)})`, 'build');
+        showToast('Ping beacon dropped [P]');
+      }
+
+      function broadcastStormState(active) {
+        if (coopChannel) coopChannel.postMessage({ type: 'storm', active: Boolean(active) });
+      }
+
       if (coopChannel) {
         coopChannel.onmessage = (ev) => {
           const msg = ev && ev.data;
           if (!msg) return;
           if (msg.type === 'presence') {
             applyIncomingPeer(msg);
+          } else if (msg.type === 'ping') {
+            addCoopPing(msg);
+            sfx.discovery();
+            logEvent(`[CO-OP] ${msg.name || 'Peer'} pinged ${msg.regionId}`, 'build');
+            showToast(`${msg.name || 'Peer'} dropped a ping!`);
+          } else if (msg.type === 'storm') {
+            const next = Boolean(msg.active);
+            if (next !== stormActive) {
+              stormActive = next;
+              stormTimer = 0;
+              if (stormActive) sfx.alarm();
+              logEvent(stormActive ? '[CO-OP] Radiation Storm synced (ON)!' : '[CO-OP] Storm cleared (synced).', stormActive ? 'warn' : 'ok');
+              showToast(stormActive ? 'CO-OP: RADIATION STORM!' : 'CO-OP: Storm cleared', !stormActive);
+              syncHud();
+            }
           } else if (msg.type === 'relay' && msg.zoneId && msg.factionId) {
             claimedRelays[msg.zoneId] = msg.factionId;
             const fac = FACTIONS.find((f) => f.id === msg.factionId);
@@ -2152,6 +2197,21 @@
           });
         }
 
+        // Active Co-Op Ping Beacons (same region)
+        coopPings = coopPings.filter((pg) => pg.until > simTime);
+        for (const pg of coopPings) {
+          if (pg.regionId !== currentRegion) continue;
+          drawables.push({
+            depth: Math.hypot(pg.x - cam.x, pg.z - cam.z),
+            draw: () => {
+              drawGroundCircle(pg.x, pg.z, 1.0 + Math.sin(simTime * 7) * 0.25, null, pg.color, cam, false);
+              drawBox(pg.x, 0, pg.z, 0.22, 3.8, 0.22, pg.color, true, cam, 0.72, '#ffffff');
+              const lbl = project(pg.x, 4.15, pg.z, cam);
+              if (lbl) queueLabel(`[PING] ${pg.name}`, lbl.sx, lbl.sy, pg.color, 'bold 11px sans-serif', lbl.depth, 3, 32);
+            },
+          });
+        }
+
         // Survivor pawn
         drawables.push({
           depth: Math.hypot(player.x - cam.x, player.z - cam.z),
@@ -2382,6 +2442,18 @@
           ctx.fill();
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        // Active Co-Op Ping Beacons (same region)
+        for (const pg of coopPings) {
+          if (pg.regionId !== currentRegion) continue;
+          const pgx = cx + pg.x * scale;
+          const pgy = cy - pg.z * scale;
+          ctx.strokeStyle = pg.color;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.arc(pgx, pgy, 4.5 + ((simTime * 8) % 6), 0, Math.PI * 2);
           ctx.stroke();
         }
 
@@ -2661,6 +2733,7 @@
         if (e.code === 'KeyE' && !e.repeat) tryInteract();
         if (e.code === 'KeyG' && !e.repeat) fireWeapon();
         if (e.code === 'KeyT' && !e.repeat) reloadWeapon();
+        if (e.code === 'KeyP' && !e.repeat) dropCoopPing();
         if (e.code === 'KeyB' && !e.repeat) { buildMode = !buildMode; syncHud(); }
         if (e.code === 'KeyZ' && buildMode) { selectedPiece = 'floor'; syncHud(); }
         if (e.code === 'KeyX' && buildMode) { selectedPiece = 'wall'; syncHud(); }
@@ -2710,6 +2783,7 @@
         logEvent(stormActive ? '[CALAMITY] Radiation Storm triggered!' : '[CALAMITY] Storm cleared.', stormActive ? 'warn' : 'ok');
         showToast(stormActive ? 'RADIATION STORM active!' : 'Storm cleared.', !stormActive);
         pushStormEventToApi(stormActive);
+        broadcastStormState(stormActive);
         syncHud();
       });
       document.getElementById('saveBtn').addEventListener('click', saveGame);

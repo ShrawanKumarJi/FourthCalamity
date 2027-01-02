@@ -97,3 +97,7 @@ All notable changes merged into `main` on [ShrawanKumarJi/FourthCalamity](https:
   - Added authenticated **`POST /api/shards/:shardId/presence`** and **`GET /api/shards/:shardId/presence`** endpoints (`ShardsController` / `ShardsService`) backed by Redis TTL (`15 s`) with automatic stale-member pruning (`34` REST endpoints, `18/18` unit tests)
   - Added dual-mode **Co-Op Presence** in `Prototype/index.html`: zero-server multi-tab co-op via **`BroadcastChannel`** (syncs positions, factions, regions, & Territory Relay claims) + online Redis polling when **`API: LIVE`** is enabled
   - Renders remote survivors as faction-colored 3D pawns with floating nameplates, radar minimap dots, and a live **`Co-op: N`** header badge
+- **PR #24 (Phase 24 Co-Op Ping Beacons, Storm Sync, API Docs & Godot Presence Client):**
+  - Added **`[P]` tactical Co-Op Ping Beacons** (3D vertical glowing column, `[PING]` label, pulsing radar ring, `10 s` lifetime) and **shared Calamity Storm sync** across `BroadcastChannel` tabs in `Prototype/index.html`
+  - Wired `send_presence()` and `fetch_presence()` (with `GET` support in `_send_json()`) into `Clients/Godot4/scripts/backend_client.gd`
+  - Documented `POST / GET /api/shards/:shardId/presence` and `PRESENCE_TTL_SECONDS` in `Documentation/API_REFERENCE.md`
