@@ -25,6 +25,8 @@ Base URL (local Docker): `http://localhost:3000/api`
 | `POST` / `GET` | `/factions/:id/members` | Add/update or list faction members |
 | `POST` | `/shards/heartbeat` | Register/refresh dedicated server shard in Redis (`30 s` TTL) |
 | `GET` | `/shards?regionId=ashlands` | List active shards in a region (auto-prunes expired) |
+| `POST` | `/shards/:shardId/presence` | Upsert survivor live co-op presence in Redis (`PRESENCE_TTL_SECONDS`, default `15 s`) |
+| `GET` | `/shards/:shardId/presence?regionId=ashlands` | List active survivors in a shard (optional region filter; auto-prunes expired) |
 | `POST` | `/transfers/prepare` | Commit character snapshot + issue single-use Redis transfer token |
 | `POST` | `/transfers/claim` | Atomically consume transfer token via Redis `GETDEL` |
 | `POST` | `/world-events` | Start regional calamity event |
@@ -48,6 +50,7 @@ Global `SessionGuard` protects routes based on `AUTH_ENFORCEMENT` (always forced
 | `CORS_ALLOWED_ORIGINS` | local dev allowlist | Comma-separated origin allowlist. Defaults to `localhost` / `127.0.0.1` / `file://` (`null`) in dev, and `false` (disabled) in `production`. |
 | `RATE_LIMIT_WINDOW_MS` | `60000` | Fixed-window rate limit duration in milliseconds (skips `/api/health`). |
 | `RATE_LIMIT_MAX_REQUESTS` | `120` | Max requests per IP per window (`429 Too Many Requests` + `Retry-After` when exceeded). |
+| `PRESENCE_TTL_SECONDS` | `15` | Redis TTL for live shard co-op presence entries posted via `/shards/:shardId/presence`. |
 | `AUTH_PROVIDER_PREFIX` | `eos` | Account `provider_id` prefix used by `POST /auth/exchange` (`<prefix>:<sub>`). |
 | `AUTH_JWKS_URL` | _(unset)_ | Identity provider JWKS URL for `RS256` verification (cached 10 min; e.g., Epic Online Services). |
 | `AUTH_JWT_PUBLIC_KEY` | _(unset)_ | Inline RSA PEM public key for `RS256` verification (alternative to JWKS). |
@@ -56,6 +59,6 @@ Global `SessionGuard` protects routes based on `AUTH_ENFORCEMENT` (always forced
 
 - **Public (`@Public()`):** `GET /health`, `POST /auth/dev-login` (disabled in production), `POST /auth/exchange`, `GET /auth/session`, `POST /auth/logout`, `GET /shards`, `GET /crafting/recipes`, `GET /research/catalog`, `GET /territories`, `GET /world-events`, `GET /factions`.
 - **Server-Key Only (`@RequireServerKey()`):** `GET /admin/overview`, `POST /shards/heartbeat`, `POST /transfers/prepare`, `POST /transfers/claim` (player Bearer tokens receive `403`).
-- **Protected (Bearer Session OR `X-Server-Key`):** All remaining character, inventory, crafting, trade, settlement, faction mutation, territory claim, research discovery, and world event mutation endpoints.
+- **Protected (Bearer Session OR `X-Server-Key`):** All remaining character, inventory, crafting, trade, settlement, faction mutation, territory claim, research discovery, shard presence (`POST`/`GET /shards/:shardId/presence`), and world event mutation endpoints.
 - **Response headers:** `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `X-Request-Id`, `X-RateLimit-Limit`, `X-RateLimit-Remaining` (plus `Retry-After` on `429`).
 - **Observability:** Structured JSON request logs with sanitized `X-Request-Id` propagation (skips noisy healthy `/api/health` polls).

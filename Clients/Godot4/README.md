@@ -29,4 +29,4 @@ A lightweight native **Godot 4.3+ (`gl_compatibility` / OpenGL 3)** client tailo
 - `scripts/inventory_and_crafting.gd` — Slot/count inventory & starter + **Power Grid** + **Overcharged Pulse** (`calamity_core`) recipes
 - `scripts/building_system.gd` — `2 m` grid snap, occupancy check, **Power Grid (`+6 kW` base, `+10 kW` Solar, brownout gating)**, **Auto-Turret** (`9.5 m`, `18` dmg), **Hydroponics Pod** (`+1 Ration / 25 s`), working Calamity Shield radius (`4.6 m`), serialize/load helpers
 - `scripts/infected_enemy.gd` — Enemy AI supporting **`infected`** (`75 HP`), **`stalker`** (`60 HP`, fast), and **`boss`** (**Ashlands Colossus**, `320 HP`, `Charge → Shockwave Slam`, `Enraged <50% HP`, drops **`calamity_core`** + `+150 XP`)
-- `scripts/backend_client.gd` — `HTTPRequest` integration with NestJS `Backend/` (login, character, vitals, `record_discovery`)
+- `scripts/backend_client.gd` — `HTTPRequest` integration with NestJS `Backend/` (login, character, vitals, `record_discovery`, **`send_presence` / `fetch_presence`**)

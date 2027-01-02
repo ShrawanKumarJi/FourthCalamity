@@ -46,6 +46,22 @@ func record_discovery(discovery_id: String) -> void:
 		"discoveryId": discovery_id,
 	})
 
+func send_presence(pos: Vector3, faction_id: String = "vanguard", region_id: String = "ashlands", shard_id: String = "ashlands-local", display_name: String = "GodotNomad") -> void:
+	if character_id.is_empty():
+		return
+	_send_json("POST", "/shards/%s/presence" % shard_id, {
+		"characterId": character_id,
+		"displayName": display_name,
+		"regionId": region_id,
+		"factionId": faction_id,
+		"x": pos.x,
+		"y": pos.y,
+		"z": pos.z,
+	})
+
+func fetch_presence(shard_id: String = "ashlands-local", region_id: String = "ashlands") -> void:
+	_send_json("GET", "/shards/%s/presence?regionId=%s" % [shard_id, region_id], {})
+
 func _send_json(method: String, path: String, payload: Dictionary) -> void:
 	var req := HTTPRequest.new()
 	add_child(req)
@@ -61,8 +77,9 @@ func _send_json(method: String, path: String, payload: Dictionary) -> void:
 		api_response.emit(path, ok, parsed)
 		req.queue_free()
 	)
-	var http_method := HTTPClient.METHOD_POST if method == "POST" else HTTPClient.METHOD_PATCH
+	var http_method := HTTPClient.METHOD_GET if method == "GET" else (HTTPClient.METHOD_POST if method == "POST" else HTTPClient.METHOD_PATCH)
 	var headers := PackedStringArray(["Content-Type: application/json"])
 	if not session_token.is_empty():
 		headers.append("Authorization: Bearer " + session_token)
-	req.request(base_url + path, headers, http_method, JSON.stringify(payload))
+	var body_str := "" if method == "GET" else JSON.stringify(payload)
+	req.request(base_url + path, headers, http_method, body_str)
