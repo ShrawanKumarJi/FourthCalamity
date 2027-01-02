@@ -222,7 +222,18 @@
           <span>Server Authority Log</span>
           <span id="cooldownBadge" class="text-[var(--muted-foreground)] font-mono">Ready</span>
         </div>
-        <div id="eventLog" class="space-y-1 font-mono text-[11px] text-[var(--muted-foreground)] max-h-40 overflow-y-auto"></div>
+        <div id="eventLog" class="space-y-1 font-mono text-[11px] text-[var(--muted-foreground)] max-h-40 overflow-y-auto flex-1"></div>
+        <div class="mt-2 pt-2 border-t border-[var(--border)] space-y-1.5">
+          <div class="flex gap-1">
+            <input id="chatInput" type="text" maxlength="100" placeholder="Squad comms…" class="flex-1 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-[11px] text-slate-100 outline-none" />
+            <button id="chatSendBtn" class="px-2 py-1 rounded bg-cyan-400 text-slate-950 font-semibold text-[11px] cursor-pointer">Send</button>
+          </div>
+          <div class="flex flex-wrap gap-1 text-[10px]">
+            <button data-radio="Group up at Shelter Zero!" class="radioPreset px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-slate-300 cursor-pointer">Group up</button>
+            <button data-radio="Storm inbound — take cover!" class="radioPreset px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-amber-300 cursor-pointer">Storm!</button>
+            <button data-radio="Boss sighted — need backup!" class="radioPreset px-1.5 py-0.5 rounded bg-[var(--background)] border border-[var(--border)] text-rose-300 cursor-pointer">Boss!</button>
+          </div>
+        </div>
       </div>
     </div>
 
@@ -1303,12 +1314,26 @@
         if (coopChannel) coopChannel.postMessage({ type: 'storm', active: Boolean(active) });
       }
 
+      function sendSquadChat(rawText) {
+        const text = String(rawText || '').trim().slice(0, 100);
+        if (!text) return;
+        logEvent(`[COMMS] ${localPeerName}: ${text}`, 'ok');
+        showToast(`${localPeerName}: ${text}`);
+        if (coopChannel) coopChannel.postMessage({ type: 'chat', name: localPeerName, text });
+      }
+
       if (coopChannel) {
         coopChannel.onmessage = (ev) => {
           const msg = ev && ev.data;
           if (!msg) return;
           if (msg.type === 'presence') {
             applyIncomingPeer(msg);
+          } else if (msg.type === 'chat' && msg.text) {
+            const who = String(msg.name || 'Survivor');
+            const body = String(msg.text).slice(0, 100);
+            logEvent(`[COMMS] ${who}: ${body}`, 'ok');
+            showToast(`${who}: ${body}`);
+            sfx.discovery();
           } else if (msg.type === 'ping') {
             addCoopPing(msg);
             sfx.discovery();
@@ -2728,6 +2753,7 @@
 
       // Input handlers
       window.addEventListener('keydown', (e) => {
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
         keys.add(e.code);
         if (e.code === 'KeyE' && !e.repeat) tryInteract();
@@ -2809,6 +2835,20 @@
         document.getElementById('endingOverlay').classList.add('hidden');
       });
       document.getElementById('endingRestartBtn').addEventListener('click', initWorld);
+      const chatInputEl = document.getElementById('chatInput');
+      const submitChat = () => {
+        sendSquadChat(chatInputEl.value);
+        chatInputEl.value = '';
+        chatInputEl.blur();
+      };
+      document.getElementById('chatSendBtn').addEventListener('click', submitChat);
+      chatInputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); submitChat(); }
+        if (e.key === 'Escape') chatInputEl.blur();
+      });
+      for (const btn of document.querySelectorAll('.radioPreset')) {
+        btn.addEventListener('click', () => sendSquadChat(btn.dataset.radio));
+      }
 
       initWorld();
       requestAnimationFrame(step);

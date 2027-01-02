@@ -49,6 +49,7 @@ var _faction_idx: int = 0
 var _harvested: int = 0
 var _kills: int = 0
 var _completed_chapters: Array[String] = []
+var _peer_count: int = 1
 var _api_status: String = "Offline"
 
 const SAVE_PATH: String = "user://fourth_calamity_save.json"
@@ -361,12 +362,18 @@ func _sync_to_backend() -> void:
 		backend.create_character("AshlandsNomad", "ashlands")
 	else:
 		backend.save_character_state(global_position, survival)
+		backend.send_presence(global_position, _get_faction_id())
+		backend.fetch_presence()
 
-func _on_backend_response(endpoint: String, ok: bool, _data: Variant) -> void:
+func _on_backend_response(endpoint: String, ok: bool, data: Variant) -> void:
 	if ok and endpoint == "/auth/dev-login":
 		backend.create_character("AshlandsNomad", "ashlands")
 	elif ok and endpoint == "/characters":
 		backend.save_character_state(global_position, survival)
+		backend.send_presence(global_position, _get_faction_id())
+		backend.fetch_presence()
+	elif ok and endpoint.contains("/presence") and data is Array:
+		_peer_count = maxi(1, data.size())
 	_api_status = "API:OK" if ok else "API:ERR"
 	_refresh_hud()
 
@@ -383,7 +390,7 @@ func _refresh_hud() -> void:
 				var phase := " [SLAM!]" if en.state == "Charge" else (" [ENRAGED]" if en.is_enraged() else "")
 				boss_tag = "\nCOLOSSUS %.0f/%.0f HP%s" % [en.hp, en.max_hp, phase]
 				break
-	stats_label.text = "HP %.0f | HUN %.0f | HYD %.0f | RAD %.0f | %s (%d XP) | Scrap %d | Core %d | Ammo %d/%d | %s\nPWR %s | Faction [J]: %s (%s) | Story %d/%d: %s | %s%s" % [
+	stats_label.text = "HP %.0f | HUN %.0f | HYD %.0f | RAD %.0f | %s (%d XP) | Scrap %d | Core %d | Ammo %d/%d | %s\nPWR %s | Faction [J]: %s (%s) | Story %d/%d: %s | Co-op %d | %s%s" % [
 		survival.health,
 		survival.hunger,
 		survival.hydration,
@@ -401,6 +408,7 @@ func _refresh_hud() -> void:
 		_completed_chapters.size(),
 		STORY_CHAPTERS.size(),
 		_active_story_label(),
+		_peer_count,
 		_api_status,
 		boss_tag,
 	]

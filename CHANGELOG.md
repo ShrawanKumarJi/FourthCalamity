@@ -101,3 +101,6 @@ All notable changes merged into `main` on [ShrawanKumarJi/FourthCalamity](https:
   - Added **`[P]` tactical Co-Op Ping Beacons** (3D vertical glowing column, `[PING]` label, pulsing radar ring, `10 s` lifetime) and **shared Calamity Storm sync** across `BroadcastChannel` tabs in `Prototype/index.html`
   - Wired `send_presence()` and `fetch_presence()` (with `GET` support in `_send_json()`) into `Clients/Godot4/scripts/backend_client.gd`
   - Documented `POST / GET /api/shards/:shardId/presence` and `PRESENCE_TTL_SECONDS` in `Documentation/API_REFERENCE.md`
+- **PR #25 (Phase 25 Squad Quick-Comms & Godot Live Presence Loop):**
+  - Added **Squad Quick-Comms** (`#chatInput`, `#chatSendBtn`, `Enter` submit, and 3 quick radio presets) under Server Authority Log in `Prototype/index.html`, broadcast across `BroadcastChannel` co-op tabs with `INPUT`/`TEXTAREA` hotkey guard
+  - Wired `backend.send_presence()`, `backend.fetch_presence()`, and `_peer_count` (`Co-op %d` HUD readout) into `Clients/Godot4/scripts/player_controller.gd` on `[O]` sync
