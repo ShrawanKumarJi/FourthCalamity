@@ -92,6 +92,21 @@ public:
 		const FString& ActorCharacterId
 	);
 
+	/** Upserts survivor live presence in Redis (POST /api/shards/:shardId/presence). */
+	UFUNCTION(BlueprintCallable, Category = "FourthCalamity|Backend")
+	void SendPresence(
+		const FString& ShardId,
+		const FString& CharacterId,
+		const FString& DisplayName,
+		const FString& RegionId,
+		const FString& FactionId,
+		const FVector& Position
+	);
+
+	/** Lists active survivors in a shard (GET /api/shards/:shardId/presence). */
+	UFUNCTION(BlueprintCallable, Category = "FourthCalamity|Backend")
+	void FetchPresence(const FString& ShardId, const FString& RegionId = TEXT(""));
+
 	UPROPERTY(BlueprintAssignable, Category = "FourthCalamity|Backend|Events")
 	FFCOnBackendResponse OnHeartbeatResponse;
 
@@ -109,6 +124,9 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category = "FourthCalamity|Backend|Events")
 	FFCOnBackendResponse OnTerritoryResponse;
+
+	UPROPERTY(BlueprintAssignable, Category = "FourthCalamity|Backend|Events")
+	FFCOnBackendResponse OnPresenceResponse;
 
 protected:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "FourthCalamity|Backend")
