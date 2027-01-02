@@ -7,14 +7,15 @@ signal inventory_changed(items: Dictionary)
 signal crafted(recipe_id: String, output_item: String, qty: int)
 
 const RECIPES: Dictionary = {
-	"floor":   {"cost": {"scrap_metal": 1}, "output": "floor_module",    "qty": 1, "label": "Floor Module"},
-	"wall":    {"cost": {"scrap_metal": 2}, "output": "wall_module",     "qty": 1, "label": "Wall Module"},
-	"shield":  {"cost": {"scrap_metal": 4}, "output": "calamity_shield", "qty": 1, "label": "Calamity Shield"},
-	"solar":   {"cost": {"scrap_metal": 3}, "output": "solar_panel",     "qty": 1, "label": "Solar Panel (+10kW)"},
-	"turret":  {"cost": {"scrap_metal": 4}, "output": "auto_turret",     "qty": 1, "label": "Defense Turret (-3kW)"},
-	"hydro":   {"cost": {"scrap_metal": 3}, "output": "hydro_pod",       "qty": 1, "label": "Hydroponics Pod (-2kW)"},
-	"water":   {"cost": {"scrap_metal": 2}, "output": "purified_water",  "qty": 1, "label": "Purified Water"},
-	"antirad": {"cost": {"scrap_metal": 3}, "output": "anti_rad",        "qty": 1, "label": "Anti-Rad Dose"},
+	"floor":      {"cost": {"scrap_metal": 1}, "output": "floor_module",    "qty": 1, "label": "Floor Module"},
+	"wall":       {"cost": {"scrap_metal": 2}, "output": "wall_module",     "qty": 1, "label": "Wall Module"},
+	"shield":     {"cost": {"scrap_metal": 4}, "output": "calamity_shield", "qty": 1, "label": "Calamity Shield"},
+	"solar":      {"cost": {"scrap_metal": 3}, "output": "solar_panel",     "qty": 1, "label": "Solar Panel (+10kW)"},
+	"turret":     {"cost": {"scrap_metal": 4}, "output": "auto_turret",     "qty": 1, "label": "Defense Turret (-3kW)"},
+	"hydro":      {"cost": {"scrap_metal": 3}, "output": "hydro_pod",       "qty": 1, "label": "Hydroponics Pod (-2kW)"},
+	"water":      {"cost": {"scrap_metal": 2}, "output": "purified_water",  "qty": 1, "label": "Purified Water"},
+	"antirad":    {"cost": {"scrap_metal": 3}, "output": "anti_rad",        "qty": 1, "label": "Anti-Rad Dose"},
+	"overcharge": {"cost": {"scrap_metal": 4, "calamity_core": 1}, "output": "pulse_upgrade", "qty": 1, "label": "Overcharged Pulse (+15 Dmg)"},
 }
 
 var items: Dictionary = {
@@ -28,6 +29,8 @@ var items: Dictionary = {
 	"solar_panel": 0,
 	"auto_turret": 0,
 	"hydro_pod": 0,
+	"calamity_core": 0,
+	"pulse_upgrade": 0,
 }
 
 func get_count(item_id: String) -> int:
