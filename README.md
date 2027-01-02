@@ -2,16 +2,16 @@
 
 > Persistent-world, third-person sci-fi survival MMO built with **Unreal Engine 5.5** (C++ & Blueprints), a **TypeScript/NestJS + PostgreSQL 16 + Redis 7** backend, an offline **3D browser prototype & Admin Dashboard**, and a **low-spec Godot 4** starter client.
 
-## What's Inside (Released `v0.3.0-alpha` + Phase 27 PR #27 · see [CHANGELOG.md](CHANGELOG.md))
+## What's Inside (Released `v0.4.0-alpha` + Phase 29 PR #29 · see [CHANGELOG.md](CHANGELOG.md))
 
 | Component | Path | Status |
 | :--- | :--- | :--- |
 | **UE 5.5 C++ Project** | `FourthCalamity.uproject`, `Source/FourthCalamity/`, `Config/` | **55 C++ files** (incl. `FCPowerGrid`, `FCFaction`, `FCStoryProgression`, **Redis presence**; static checks passing in CI; compile on UE 5.5 Windows PC) |
 | **Backend Persistence API** | `Backend/` | **34 REST endpoints** (incl. Redis shard presence), 4 SQL migrations (`001`–`004`), JWT/EOS `/auth/exchange`, `SessionGuard`, CORS allowlist, rate limiter, structured JSON logs (`X-Request-Id`), Docker Compose, `18/18` unit tests + dual-mode live Postgres/Redis integration tests |
 | **GitHub Actions CI** | `.github/workflows/ci.yml` | Automated UE 5.5 + Godot 4 (`ExtResource`/`SubResource`/`load_steps`) static checks + Backend build/unit/integration/strict-auth tests on every push/PR |
-| **Offline 3D Prototype** | `Prototype/index.html` | Zero-dependency, playable right now on any laptop (**Live Co-Op**: multi-tab `BroadcastChannel` + Redis API + **`[P]` Pings** + **Storm sync** + **Squad Comms**, **3 regions**, **7 Story Chapters + Waypoint Compass**, **3 Endings**, **4 Factions**, **Territory Relays**, **Power Grid + Turrets + Hydro**, **Web Audio SFX**, **`Stalker` + `Colossus` Boss**, Save/Load v2) |
+| **Offline 3D Prototype** | `Prototype/index.html` | Zero-dependency, playable right now on any laptop (**Anime/Human Avatar Creator + local Face Photo upload**, **detailed bunkers/dungeons/enemies/props**, **Live Co-Op** multi-tab `BroadcastChannel` + Redis API + `[P]` Pings + Storm sync + Squad Comms, **3 regions**, **7 Story Chapters + Waypoint Compass**, **3 Endings**, **4 Factions**, **Territory Relays**, **Power Grid + Turrets + Hydro**, **Web Audio SFX**, **`Stalker` + `Colossus` Boss**, Save/Load v2) |
 | **World Ops Admin Dashboard** | `Prototype/admin.html` | Live KPI telemetry, Redis shard directory, Calamity event triggers, immutable ledger (with Demo Mode & optional `X-Server-Key`) |
-| **Low-Spec Godot 4 Client** | `Clients/Godot4/` | OpenGL 3 Compatibility **full vertical slice** (`~100 MB` engine) w/ **3 regions**, **Territory Relays**, **7 Chapters + 3 Endings**, **Power Grid + Turrets + Hydro**, **4 Factions (`[J]`)**, **`Stalker` + `Colossus` Boss (`[U]`)**, **Redis presence (`[O]`)**, & **`K`/`L` save v3** |
+| **Low-Spec Godot 4 Client** | `Clients/Godot4/` | OpenGL 3 Compatibility **full vertical slice** (`~100 MB` engine) w/ **3 regions**, **dynamic sky/fog/storm atmosphere**, **Territory Relays**, **7 Chapters + 3 Endings**, **Power Grid + Turrets + Hydro**, **4 Factions (`[J]`)**, **`Stalker` + `Colossus` Boss (`[U]`)**, **Redis presence (`[O]`)**, & **`K`/`L` save v3** |
 | **Docs & AI Agent Specs** | `Documentation/`, `.agent/` | Full GDD, story, world design, API reference, dedicated server guide, 5 rules & 11 agent role files |
 | **Packaging & QA** | `Build/`, `Tests/` | Windows client, dedicated server, 2-client test PowerShell scripts + Phase 1 QA matrix |
 

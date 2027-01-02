@@ -63,6 +63,7 @@
         <button id="sfxBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer">SFX: ON</button>
         <button id="syncApiBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium cursor-pointer">API: Offline</button>
         <span id="peerBadge" class="px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-mono text-cyan-300">Co-op: 1</span>
+        <button id="avatarBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer" style="border-color:rgba(232,121,249,0.55);color:#f5d0fe;">Avatar</button>
         <button id="stormBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer">Storm: Calm</button>
         <button id="saveBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer">Save</button>
         <button id="loadBtn" class="px-2.5 py-1 rounded bg-[var(--card)] border border-[var(--border)] font-medium hover:opacity-80 cursor-pointer">Load</button>
@@ -168,6 +169,67 @@
         <div class="flex gap-2">
           <button id="endingCloseBtn" class="px-3 py-1.5 rounded border border-white/20 bg-white/10 text-xs cursor-pointer">Continue Exploring</button>
           <button id="endingRestartBtn" class="hidden px-3 py-1.5 rounded bg-cyan-400 text-slate-950 font-semibold text-xs cursor-pointer">Play Again</button>
+        </div>
+      </div>
+
+      <!-- Character & Identity Creator Modal (Anime / Human + Local Face Photo) -->
+      <div id="avatarOverlay" class="hidden absolute inset-0 bg-black/85 flex items-center justify-center p-3 text-slate-100" style="z-index:20;">
+        <div class="w-full rounded-lg border border-white/20 bg-[var(--card)] p-3 flex flex-col gap-2" style="max-width:660px;max-height:94%;overflow-y:auto;">
+          <div class="flex items-center justify-between border-b border-[var(--border)] pb-1.5">
+            <div class="text-sm font-bold" style="color:#f5d0fe;">Character &amp; Identity Creator</div>
+            <button id="avatarCloseBtn" class="px-2 py-0.5 rounded border border-white/20 bg-white/10 text-xs cursor-pointer">Done</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;">
+            <div style="flex:0 0 184px;display:flex;flex-direction:column;align-items:center;gap:6px;">
+              <canvas id="avatarPreviewCanvas" width="184" height="224" class="rounded border border-[var(--border)]" style="background:radial-gradient(circle at 50% 35%, #2e1065, #090d14);"></canvas>
+              <label class="w-full text-center px-2 py-1 rounded border border-white/20 bg-white/10 text-[11px] font-semibold cursor-pointer">
+                Upload Face Photo
+                <input id="avatarPhotoInput" type="file" accept="image/*" style="display:none;" />
+              </label>
+              <button id="avatarClearPhotoBtn" class="w-full px-2 py-1 rounded border border-[var(--border)] bg-[var(--background)] text-[11px] text-slate-300 cursor-pointer">Clear Face Photo</button>
+              <div class="text-[10px] text-[var(--muted-foreground)]" style="text-align:center;">Processed locally in your browser (never uploaded to any server).</div>
+            </div>
+            <div style="flex:1 1 300px;display:flex;flex-direction:column;gap:8px;" class="text-xs">
+              <div class="flex gap-2 items-center">
+                <span style="width:74px;" class="text-[var(--muted-foreground)]">Callsign</span>
+                <input id="avatarNameInput" type="text" maxlength="18" class="flex-1 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-slate-100 text-xs outline-none" />
+              </div>
+              <div class="flex gap-2 items-center">
+                <span style="width:74px;" class="text-[var(--muted-foreground)]">Art Style</span>
+                <button data-style="anime" class="avatarStyleBtn flex-1 px-2 py-1 rounded border border-white/20 bg-[var(--background)] text-xs cursor-pointer">Anime Sci-Fi</button>
+                <button data-style="human" class="avatarStyleBtn flex-1 px-2 py-1 rounded border border-white/20 bg-[var(--background)] text-xs cursor-pointer">Human Tactical</button>
+              </div>
+              <div class="flex gap-2 items-center">
+                <span style="width:74px;" class="text-[var(--muted-foreground)]">Hair Style</span>
+                <select id="avatarHairStyle" class="flex-1 px-2 py-1 rounded bg-[var(--background)] border border-[var(--border)] text-slate-100 text-xs">
+                  <option value="spiky">Anime Spiky</option>
+                  <option value="bob">Sleek Bob</option>
+                  <option value="ponytail">Long Ponytail</option>
+                  <option value="hood">Ranger Hood</option>
+                  <option value="buzz">Tactical Buzz</option>
+                </select>
+              </div>
+              <div class="flex gap-2 items-center">
+                <span style="width:74px;" class="text-[var(--muted-foreground)]">Skin Tone</span>
+                <div id="swatchSkin" class="flex gap-1.5"></div>
+              </div>
+              <div class="flex gap-2 items-center">
+                <span style="width:74px;" class="text-[var(--muted-foreground)]">Hair Color</span>
+                <div id="swatchHair" class="flex gap-1.5"></div>
+              </div>
+              <div class="flex gap-2 items-center">
+                <span style="width:74px;" class="text-[var(--muted-foreground)]">Armor Suit</span>
+                <div id="swatchArmor" class="flex gap-1.5"></div>
+              </div>
+              <div class="flex gap-2 items-center">
+                <span style="width:74px;" class="text-[var(--muted-foreground)]">Eyes / Visor</span>
+                <div id="swatchEye" class="flex gap-1.5"></div>
+              </div>
+              <div class="text-[10px] text-[var(--muted-foreground)] pt-1" style="line-height:1.4;">
+                Saved automatically in your browser and synced with nearby co-op tabs. For full 3D rigged realistic humans or anime models in <strong>UE 5.5 / Godot 4</strong>, import <strong>MetaHuman</strong> or <strong>VRoid (.vrm)</strong> meshes.
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1262,7 +1324,81 @@
       // Dual-mode Co-Op Presence: offline multi-tab BroadcastChannel + online Redis /api/shards/:shardId/presence
       const COOP_SHARD_ID = 'ashlands-local';
       const localPeerId = `surv-${Math.random().toString(36).slice(2, 8)}`;
-      const localPeerName = `Runner-${localPeerId.slice(-4).toUpperCase()}`;
+      let localPeerName = `Runner-${localPeerId.slice(-4).toUpperCase()}`;
+      const AVATAR_KEY = 'fourth_calamity_avatar_v1';
+      const SKIN_TONES = ['#fce5d5', '#f1c7a5', '#d9a074', '#a66e46', '#6b442a'];
+      const HAIR_COLORS = ['#1e293b', '#4b2e1e', '#e2e8f0', '#0ea5e9', '#ec4899', '#a855f7'];
+      const ARMOR_COLORS = ['#0ea5e9', '#f43f5e', '#10b981', '#eab308', '#a855f7', '#475569'];
+      const EYE_COLORS = ['#38bdf8', '#f0abfc', '#34d399', '#fbbf24', '#fb7185'];
+      let avatarProfile = {
+        style: 'anime',
+        hairStyle: 'spiky',
+        skin: '#f1c7a5',
+        hairColor: '#1e293b',
+        armorColor: '#0ea5e9',
+        eyeColor: '#38bdf8',
+        photoDataUrl: null,
+      };
+      let avatarPhotoImg = null;
+      let avatarModalOpen = false;
+      let walkPhase = 0;
+
+      function loadAvatarPhoto(dataUrl) {
+        if (!dataUrl || typeof Image === 'undefined') { avatarPhotoImg = null; return; }
+        const img = new Image();
+        img.onload = () => { avatarPhotoImg = img; if (avatarModalOpen) renderAvatarPreview(); };
+        img.src = dataUrl;
+      }
+
+      function saveAvatar() {
+        try {
+          localStorage.setItem(AVATAR_KEY, JSON.stringify({ name: localPeerName, ...avatarProfile }));
+        } catch { /* quota fallback */ }
+      }
+
+      function loadAvatar() {
+        try {
+          const raw = localStorage.getItem(AVATAR_KEY);
+          if (!raw) return;
+          const d = JSON.parse(raw);
+          if (d && typeof d === 'object') {
+            if (d.name) localPeerName = String(d.name).slice(0, 18);
+            if (d.style === 'anime' || d.style === 'human') avatarProfile.style = d.style;
+            if (['spiky', 'bob', 'ponytail', 'hood', 'buzz'].includes(d.hairStyle)) avatarProfile.hairStyle = d.hairStyle;
+            if (d.skin) avatarProfile.skin = String(d.skin);
+            if (d.hairColor) avatarProfile.hairColor = String(d.hairColor);
+            if (d.armorColor) avatarProfile.armorColor = String(d.armorColor);
+            if (d.eyeColor) avatarProfile.eyeColor = String(d.eyeColor);
+            if (typeof d.photoDataUrl === 'string' && d.photoDataUrl.startsWith('data:image/')) {
+              avatarProfile.photoDataUrl = d.photoDataUrl;
+              loadAvatarPhoto(d.photoDataUrl);
+            }
+          }
+        } catch { /* ignore invalid saved avatar */ }
+      }
+
+      function handleAvatarPhotoFile(file) {
+        if (!file || typeof FileReader === 'undefined') return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            const c = document.createElement('canvas');
+            c.width = 96; c.height = 96;
+            const g = c.getContext('2d');
+            const s = Math.min(img.width, img.height);
+            g.drawImage(img, (img.width - s) * 0.5, (img.height - s) * 0.5, s, s, 0, 0, 96, 96);
+            avatarProfile.photoDataUrl = c.toDataURL('image/jpeg', 0.82);
+            avatarPhotoImg = img;
+            saveAvatar();
+            renderAvatarPreview();
+            showToast('Custom face photo applied!');
+          };
+          img.src = String(reader.result);
+        };
+        reader.readAsDataURL(file);
+      }
+
       const remotePeers = new Map();
       let coopPings = [];
       let coopBroadcastTimer = 0;
@@ -1281,6 +1417,7 @@
           x: Number(msg.x) || 0,
           y: Number(msg.y) || 0,
           z: Number(msg.z) || 0,
+          avatar: (msg.avatar && typeof msg.avatar === 'object') ? msg.avatar : null,
           lastSeenMs: Date.now(),
         });
       }
@@ -1421,6 +1558,14 @@
               x: player.x,
               y: player.y,
               z: player.z,
+              avatar: {
+                style: avatarProfile.style,
+                hairStyle: avatarProfile.hairStyle,
+                skin: avatarProfile.skin,
+                hairColor: avatarProfile.hairColor,
+                armorColor: avatarProfile.armorColor,
+                eyeColor: avatarProfile.eyeColor,
+              },
             });
           }
           const nowMs = Date.now();
@@ -1925,6 +2070,591 @@
         ctx.restore();
       }
 
+      function drawHumanoid2D(g, cx, footY, unit, prof, photoImg, opts = {}) {
+        const p = prof || avatarProfile;
+        const isAnime = p.style !== 'human';
+        const swing = opts.stride ? Math.sin(opts.stride) : 0;
+        const backView = Boolean(opts.backView);
+        const armor = p.armorColor || '#0ea5e9';
+        const hair = p.hairColor || '#1e293b';
+        const skin = p.skin || '#f1c7a5';
+        const eye = p.eyeColor || '#38bdf8';
+
+        g.save();
+        // Ground contact shadow
+        g.fillStyle = 'rgba(0,0,0,0.42)';
+        g.beginPath();
+        g.ellipse(cx, footY + unit * 0.04, unit * 0.34, unit * 0.1, 0, 0, Math.PI * 2);
+        g.fill();
+
+        // Flowing sci-fi scarf / cape behind torso
+        const capeSway = Math.sin(simTime * 3.8 + (opts.phase || 0)) * unit * 0.08;
+        g.fillStyle = opts.capeColor || armor;
+        g.globalAlpha = 0.72;
+        g.beginPath();
+        g.moveTo(cx - unit * 0.18, footY - unit * 1.12);
+        g.lineTo(cx + unit * 0.18, footY - unit * 1.12);
+        g.lineTo(cx + unit * 0.28 + capeSway, footY - unit * 0.42);
+        g.lineTo(cx - unit * 0.24 + capeSway, footY - unit * 0.38);
+        g.closePath();
+        g.fill();
+        g.globalAlpha = 1;
+
+        // Articulated legs & armored boots
+        const legOff = swing * unit * 0.09;
+        for (const side of [-1, 1]) {
+          const lx = cx + side * unit * 0.11;
+          const lyShift = side * legOff;
+          g.fillStyle = '#1e293b';
+          g.fillRect(lx - unit * 0.065, footY - unit * 0.66, unit * 0.13, unit * 0.56 + lyShift * 0.35);
+          // Knee pad highlight
+          g.fillStyle = armor;
+          g.fillRect(lx - unit * 0.06, footY - unit * 0.38 + lyShift * 0.15, unit * 0.12, unit * 0.1);
+          // Boot
+          g.fillStyle = '#0f172a';
+          g.fillRect(lx - unit * 0.075, footY - unit * 0.12 + lyShift * 0.3, unit * 0.15, unit * 0.12);
+          g.strokeStyle = 'rgba(255,255,255,0.28)';
+          g.lineWidth = Math.max(0.8, unit * 0.015);
+          g.strokeRect(lx - unit * 0.075, footY - unit * 0.12 + lyShift * 0.3, unit * 0.15, unit * 0.12);
+        }
+
+        // Torso armor plate
+        const torsoY = footY - unit * 1.24;
+        g.fillStyle = '#0f172a';
+        g.beginPath();
+        g.moveTo(cx - unit * 0.23, torsoY);
+        g.lineTo(cx + unit * 0.23, torsoY);
+        g.lineTo(cx + unit * 0.17, footY - unit * 0.62);
+        g.lineTo(cx - unit * 0.17, footY - unit * 0.62);
+        g.closePath();
+        g.fill();
+        g.fillStyle = armor;
+        g.beginPath();
+        g.moveTo(cx - unit * 0.2, torsoY + unit * 0.04);
+        g.lineTo(cx + unit * 0.2, torsoY + unit * 0.04);
+        g.lineTo(cx + unit * 0.13, footY - unit * 0.82);
+        g.lineTo(cx - unit * 0.13, footY - unit * 0.82);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = 'rgba(255,255,255,0.38)';
+        g.lineWidth = Math.max(1, unit * 0.016);
+        g.stroke();
+
+        // Glowing chest reactor / back thrusters
+        if (backView) {
+          g.fillStyle = '#334155';
+          g.fillRect(cx - unit * 0.15, torsoY + unit * 0.08, unit * 0.3, unit * 0.36);
+          g.fillStyle = eye;
+          g.fillRect(cx - unit * 0.11, torsoY + unit * 0.36, unit * 0.07, unit * 0.1);
+          g.fillRect(cx + unit * 0.04, torsoY + unit * 0.36, unit * 0.07, unit * 0.1);
+        } else {
+          g.fillStyle = eye;
+          g.beginPath();
+          g.arc(cx, torsoY + unit * 0.2, unit * 0.055, 0, Math.PI * 2);
+          g.fill();
+          g.fillStyle = '#ffffff';
+          g.beginPath();
+          g.arc(cx, torsoY + unit * 0.2, unit * 0.025, 0, Math.PI * 2);
+          g.fill();
+        }
+
+        // Belt
+        g.fillStyle = '#334155';
+        g.fillRect(cx - unit * 0.18, footY - unit * 0.72, unit * 0.36, unit * 0.08);
+
+        // Shoulder pauldrons & swinging arms + Pulse Pistol
+        for (const side of [-1, 1]) {
+          const ax = cx + side * unit * 0.26;
+          const armSwing = -side * legOff * 0.75;
+          g.fillStyle = armor;
+          g.beginPath();
+          g.arc(ax, torsoY + unit * 0.08, unit * 0.09, 0, Math.PI * 2);
+          g.fill();
+          g.strokeStyle = 'rgba(255,255,255,0.4)';
+          g.stroke();
+          g.fillStyle = '#1e293b';
+          g.fillRect(ax - unit * 0.05, torsoY + unit * 0.12, unit * 0.1, unit * 0.42 + armSwing * 0.25);
+          // Hand
+          g.fillStyle = skin;
+          g.beginPath();
+          g.arc(ax, torsoY + unit * 0.56 + armSwing * 0.25, unit * 0.048, 0, Math.PI * 2);
+          g.fill();
+          // Held Pulse Pistol on right hand
+          if (side === 1 && !opts.noWeapon) {
+            const gy = torsoY + unit * 0.52 + armSwing * 0.25;
+            g.fillStyle = '#0f172a';
+            g.fillRect(ax + unit * 0.01, gy - unit * 0.04, unit * 0.24, unit * 0.08);
+            g.fillStyle = '#38bdf8';
+            g.fillRect(ax + unit * 0.16, gy - unit * 0.02, unit * 0.09, unit * 0.035);
+          }
+        }
+
+        // Neck
+        const headR = isAnime ? unit * 0.22 : unit * 0.185;
+        const headCy = torsoY - headR * 0.92;
+        g.fillStyle = skin;
+        g.fillRect(cx - unit * 0.055, torsoY - unit * 0.08, unit * 0.11, unit * 0.1);
+
+        // Long ponytail / rear hair layer behind head
+        if (p.hairStyle === 'ponytail') {
+          g.fillStyle = hair;
+          g.beginPath();
+          g.moveTo(cx - headR * 0.45, headCy - headR * 0.2);
+          g.lineTo(cx + headR * 0.45, headCy - headR * 0.2);
+          g.lineTo(cx + headR * 0.65 + capeSway * 0.6, headCy + headR * 1.45);
+          g.lineTo(cx - headR * 0.55 + capeSway * 0.6, headCy + headR * 1.4);
+          g.closePath();
+          g.fill();
+        } else if (p.hairStyle === 'bob') {
+          g.fillStyle = hair;
+          g.beginPath();
+          g.arc(cx, headCy + headR * 0.08, headR * 1.15, 0, Math.PI * 2);
+          g.fill();
+        }
+
+        // Head base or uploaded real face photo
+        if (photoImg && photoImg.complete !== false && (photoImg.naturalWidth === undefined || photoImg.naturalWidth > 0) && !backView) {
+          g.save();
+          g.beginPath();
+          g.arc(cx, headCy, headR, 0, Math.PI * 2);
+          g.clip();
+          g.drawImage(photoImg, cx - headR, headCy - headR, headR * 2, headR * 2);
+          g.restore();
+          g.strokeStyle = eye;
+          g.lineWidth = Math.max(1.2, unit * 0.025);
+          g.beginPath();
+          g.arc(cx, headCy, headR, 0, Math.PI * 2);
+          g.stroke();
+        } else {
+          g.fillStyle = backView ? hair : skin;
+          g.beginPath();
+          g.arc(cx, headCy, headR, 0, Math.PI * 2);
+          g.fill();
+          g.strokeStyle = '#090d14';
+          g.lineWidth = Math.max(1, unit * 0.018);
+          g.stroke();
+
+          // Face features (Anime expressive eyes vs Human tactical brow/visor)
+          if (!backView) {
+            if (isAnime) {
+              for (const s of [-1, 1]) {
+                const ex = cx + s * headR * 0.36;
+                const ey = headCy + headR * 0.1;
+                g.fillStyle = '#ffffff';
+                g.beginPath();
+                g.ellipse(ex, ey, headR * 0.21, headR * 0.24, 0, 0, Math.PI * 2);
+                g.fill();
+                g.fillStyle = eye;
+                g.beginPath();
+                g.ellipse(ex, ey + headR * 0.02, headR * 0.14, headR * 0.18, 0, 0, Math.PI * 2);
+                g.fill();
+                g.fillStyle = '#0f172a';
+                g.beginPath();
+                g.arc(ex, ey + headR * 0.03, headR * 0.07, 0, Math.PI * 2);
+                g.fill();
+                // Anime specular highlight
+                g.fillStyle = '#ffffff';
+                g.beginPath();
+                g.arc(ex - headR * 0.05, ey - headR * 0.07, headR * 0.055, 0, Math.PI * 2);
+                g.fill();
+              }
+              // Subtle blush + confident smile
+              g.fillStyle = 'rgba(251,113,133,0.28)';
+              g.fillRect(cx - headR * 0.56, headCy + headR * 0.28, headR * 0.2, headR * 0.09);
+              g.fillRect(cx + headR * 0.36, headCy + headR * 0.28, headR * 0.2, headR * 0.09);
+              g.strokeStyle = 'rgba(30,27,75,0.65)';
+              g.lineWidth = Math.max(0.9, unit * 0.014);
+              g.beginPath();
+              g.arc(cx, headCy + headR * 0.36, headR * 0.18, 0.2, Math.PI - 0.2);
+              g.stroke();
+            } else {
+              // Human Tactical face & sleek holographic visor band
+              g.fillStyle = 'rgba(15,23,42,0.88)';
+              g.fillRect(cx - headR * 0.72, headCy - headR * 0.14, headR * 1.44, headR * 0.3);
+              g.fillStyle = eye;
+              g.fillRect(cx - headR * 0.62, headCy - headR * 0.04, headR * 1.24, headR * 0.1);
+              g.strokeStyle = 'rgba(30,20,16,0.55)';
+              g.lineWidth = Math.max(0.9, unit * 0.015);
+              g.beginPath();
+              g.moveTo(cx - headR * 0.2, headCy + headR * 0.44);
+              g.lineTo(cx + headR * 0.2, headCy + headR * 0.42);
+              g.stroke();
+            }
+          }
+
+          // Front hair / hood crown
+          g.fillStyle = p.hairStyle === 'hood' ? armor : hair;
+          if (p.hairStyle === 'spiky') {
+            g.beginPath();
+            g.moveTo(cx - headR * 1.08, headCy - headR * 0.1);
+            g.lineTo(cx - headR * 1.25, headCy - headR * 0.65);
+            g.lineTo(cx - headR * 0.55, headCy - headR * 0.58);
+            g.lineTo(cx - headR * 0.2, headCy - headR * 1.38);
+            g.lineTo(cx + headR * 0.15, headCy - headR * 0.78);
+            g.lineTo(cx + headR * 0.55, headCy - headR * 1.32);
+            g.lineTo(cx + headR * 0.75, headCy - headR * 0.65);
+            g.lineTo(cx + headR * 1.25, headCy - headR * 0.55);
+            g.lineTo(cx + headR * 1.02, headCy - headR * 0.05);
+            g.closePath();
+            g.fill();
+          } else if (p.hairStyle === 'hood') {
+            g.beginPath();
+            g.arc(cx, headCy - headR * 0.05, headR * 1.18, Math.PI, 0);
+            g.lineTo(cx + headR * 1.16, headCy + headR * 0.35);
+            g.lineTo(cx + headR * 0.78, headCy - headR * 0.45);
+            g.lineTo(cx - headR * 0.78, headCy - headR * 0.45);
+            g.lineTo(cx - headR * 1.16, headCy + headR * 0.35);
+            g.closePath();
+            g.fill();
+            g.strokeStyle = eye;
+            g.lineWidth = Math.max(1, unit * 0.018);
+            g.stroke();
+          } else if (p.hairStyle === 'buzz') {
+            g.beginPath();
+            g.arc(cx, headCy - headR * 0.12, headR * 1.02, Math.PI * 1.05, -0.05);
+            g.closePath();
+            g.fill();
+          } else {
+            g.beginPath();
+            g.arc(cx, headCy - headR * 0.15, headR * 1.08, Math.PI * 0.96, 0.04);
+            g.closePath();
+            g.fill();
+          }
+        }
+        g.restore();
+      }
+
+      function renderAvatarPreview() {
+        const pc = document.getElementById('avatarPreviewCanvas');
+        if (!pc || !pc.getContext) return;
+        const g = pc.getContext('2d');
+        g.clearRect(0, 0, pc.width, pc.height);
+        // Subtle hologram floor ring
+        g.strokeStyle = 'rgba(232,121,249,0.55)';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.ellipse(pc.width * 0.5, 200, 56, 12, 0, 0, Math.PI * 2);
+        g.stroke();
+        drawHumanoid2D(g, pc.width * 0.5, 198, 92, avatarProfile, avatarPhotoImg, {
+          stride: simTime * 2.2,
+          backView: false,
+          capeColor: getActiveFaction().color,
+        });
+        g.fillStyle = '#e2e8f0';
+        g.font = 'bold 11px monospace';
+        g.textAlign = 'center';
+        g.fillText(`${localPeerName} · ${avatarProfile.style.toUpperCase()}`, pc.width * 0.5, 18);
+      }
+
+      function buildSwatchRow(id, colors, current, onPick) {
+        const row = document.getElementById(id);
+        if (!row) return;
+        row.innerHTML = '';
+        for (const col of colors) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.style.width = '22px';
+          b.style.height = '22px';
+          b.style.borderRadius = '999px';
+          b.style.background = col;
+          b.style.cursor = 'pointer';
+          b.style.border = col === current ? '2px solid #ffffff' : '1px solid rgba(255,255,255,0.28)';
+          b.addEventListener('click', () => {
+            onPick(col);
+            saveAvatar();
+            buildSwatchRow(id, colors, col, onPick);
+            renderAvatarPreview();
+          });
+          row.appendChild(b);
+        }
+      }
+
+      function openAvatarModal() {
+        avatarModalOpen = true;
+        document.getElementById('avatarOverlay').classList.remove('hidden');
+        document.getElementById('avatarNameInput').value = localPeerName;
+        document.getElementById('avatarHairStyle').value = avatarProfile.hairStyle;
+        for (const b of document.querySelectorAll('.avatarStyleBtn')) {
+          b.style.borderColor = b.dataset.style === avatarProfile.style ? '#f0abfc' : 'rgba(255,255,255,0.2)';
+          b.style.color = b.dataset.style === avatarProfile.style ? '#f5d0fe' : '#cbd5e1';
+        }
+        buildSwatchRow('swatchSkin', SKIN_TONES, avatarProfile.skin, (c) => { avatarProfile.skin = c; });
+        buildSwatchRow('swatchHair', HAIR_COLORS, avatarProfile.hairColor, (c) => { avatarProfile.hairColor = c; });
+        buildSwatchRow('swatchArmor', ARMOR_COLORS, avatarProfile.armorColor, (c) => { avatarProfile.armorColor = c; });
+        buildSwatchRow('swatchEye', EYE_COLORS, avatarProfile.eyeColor, (c) => { avatarProfile.eyeColor = c; });
+        renderAvatarPreview();
+      }
+
+      function drawDetailedLandmark(region, cam) {
+        if (region === 'ashlands') {
+          // Multi-tiered Shelter Zero Bunker Dome, blast door, radar dish & O2 tanks
+          drawBox(0, 0, -12.0, 6.8, 2.8, 4.0, '#334155', false, cam, 1, 'rgba(148,163,184,0.65)');
+          drawBox(0, 2.8, -12.0, 5.2, 0.7, 3.0, '#1e293b', false, cam, 1, '#38bdf8');
+          // Reinforced corner buttresses
+          drawBox(-3.6, 0, -10.3, 0.9, 2.5, 0.9, '#475569', false, cam);
+          drawBox(3.6, 0, -10.3, 0.9, 2.5, 0.9, '#475569', false, cam);
+          // Recessed airlock blast door + glowing arch
+          drawBox(0, 0, -9.92, 2.3, 2.35, 0.35, '#0f172a', false, cam, 1, '#38bdf8');
+          drawBox(0, 2.35, -9.85, 2.5, 0.22, 0.45, '#f59e0b', false, cam);
+          // Side O2 / Fuel canisters
+          drawBox(-4.3, 0, -11.8, 0.95, 1.9, 0.95, '#0284c7', false, cam, 0.95, '#bae6fd');
+          drawBox(4.3, 0, -11.8, 0.95, 1.9, 0.95, '#d97706', false, cam, 0.95, '#fde68a');
+          // Rooftop comms mast + blinking beacon
+          drawBox(1.8, 3.5, -12.0, 0.2, 1.9, 0.2, '#64748b', false, cam);
+          drawBox(1.8, 5.3, -12.0, 0.32, 0.32, 0.32, Math.sin(simTime * 5) > 0 ? '#ef4444' : '#7f1d1d', true, cam);
+          const lbl = project(0, 4.35, -11.8, cam);
+          if (lbl) queueLabel('SHELTER ZERO BUNKER', lbl.sx, lbl.sy, '#e2e8f0', 'bold 11px sans-serif', lbl.depth, 2, 28);
+        } else if (region === 'convergence') {
+          const pulseY = 0.28 * Math.sin(simTime * 2.2);
+          // Stepped sanctuary dais
+          drawBox(0, 0, -11.2, 12.6, 0.35, 4.8, '#1e1033', false, cam, 0.96, '#a855f7');
+          drawBox(-5.2, 0.35, -11.2, 1.25, 5.2, 1.25, '#1e1033', false, cam, 1, '#e879f9');
+          drawBox(5.2, 0.35, -11.2, 1.25, 5.2, 1.25, '#1e1033', false, cam, 1, '#e879f9');
+          drawBox(0, 5.1 + pulseY, -11.2, 11.4, 0.55, 0.9, '#3b0764', true, cam, 0.92, '#f5d0fe');
+          // Hovering rune monoliths
+          drawBox(-2.9, 1.3 - pulseY, -10.8, 0.7, 2.7, 0.7, '#701a75', false, cam, 0.88, '#f0abfc');
+          drawBox(2.9, 1.3 + pulseY, -10.8, 0.7, 2.7, 0.7, '#701a75', false, cam, 0.88, '#f0abfc');
+          drawBox(-7.4, 0.8 + pulseY * 0.7, -6.5, 0.8, 3.2, 0.8, '#3b0764', false, cam, 0.85, '#e879f9');
+          drawBox(7.4, 0.8 - pulseY * 0.7, -6.5, 0.8, 3.2, 0.8, '#3b0764', false, cam, 0.85, '#e879f9');
+          const lbl = project(0, 6.4, -11.2, cam);
+          if (lbl) queueLabel('THE CONVERGENCE SANCTUM', lbl.sx, lbl.sy, '#f5d0fe', 'bold 12px sans-serif', lbl.depth, 2, 32);
+        } else {
+          // Broken Metro Dungeon: 3 ribbed vaulted tunnel arches + hazard strips + glowing cyan lamps
+          for (const rz of [-11.0, -5.0, 1.0]) {
+            drawBox(-6.0, 0, rz, 1.4, 4.3, 1.3, '#1e293b', false, cam, 1, '#22d3ee');
+            drawBox(6.0, 0, rz, 1.4, 4.3, 1.3, '#1e293b', false, cam, 1, '#22d3ee');
+            drawBox(0, 3.85, rz, 13.4, 0.75, 1.25, '#0f172a', false, cam, 1, '#38bdf8');
+            // Hanging industrial lamp
+            drawBox(0, 3.45, rz, 1.6, 0.18, 0.35, '#67e8f9', true, cam, 0.9);
+          }
+          // Caution yellow platform edges
+          drawBox(-4.9, 0, -5.0, 0.35, 0.08, 14.0, '#eab308', false, cam, 0.78);
+          drawBox(4.9, 0, -5.0, 0.35, 0.08, 14.0, '#eab308', false, cam, 0.78);
+          const lbl = project(0, 5.1, -11.0, cam);
+          if (lbl) queueLabel('BROKEN METRO — SECTOR 4', lbl.sx, lbl.sy, '#67e8f9', 'bold 11px sans-serif', lbl.depth, 2, 30);
+        }
+      }
+
+      function drawDetailedStructure(s, cam) {
+        const on = getPowerGrid().powered;
+        if (s.type === 'wall') {
+          const w = s.axis === 'x' ? 2.0 : 0.32;
+          const d = s.axis === 'x' ? 0.32 : 2.0;
+          drawBox(s.gx, 0, s.gz, w, 0.35, d, '#334155', false, cam);
+          drawBox(s.gx, 0.35, s.gz, w, 1.65, d, '#475569', false, cam, 1, 'rgba(148,163,184,0.65)');
+          drawBox(s.gx, 2.0, s.gz, w, 0.22, d, '#0ea5e9', false, cam, 0.75);
+        } else if (s.type === 'shield') {
+          drawBox(s.gx, 0, s.gz, 1.15, 0.35, 1.15, '#1e293b', false, cam);
+          drawBox(s.gx, 0.35, s.gz, 0.48, 1.45, 0.48, on ? '#06b6d4' : '#475569', false, cam, 1, on ? '#a5f3fc' : '#f43f5e');
+          const bob = on ? Math.sin(simTime * 4) * 0.14 : 0;
+          drawBox(s.gx, 1.9 + bob, s.gz, 0.56, 0.56, 0.56, on ? '#67e8f9' : '#64748b', on, cam, 0.9, '#ffffff');
+          const lbl = project(s.gx, 2.8, s.gz, cam);
+          if (lbl) queueLabel(on ? 'CALAMITY SHIELD' : 'SHIELD [NO POWER]', lbl.sx, lbl.sy, on ? '#67e8f9' : '#fda4af', 'bold 11px sans-serif', lbl.depth, on ? 1 : 2, 18);
+        } else if (s.type === 'solar') {
+          drawBox(s.gx, 0, s.gz, 0.75, 0.18, 0.75, '#334155', false, cam);
+          drawBox(s.gx, 0.18, s.gz, 0.22, 0.92, 0.22, '#64748b', false, cam);
+          drawBox(s.gx, 1.05, s.gz, 1.65, 0.14, 1.18, '#0369a1', false, cam, 1, '#fde047');
+          drawBox(s.gx, 1.19, s.gz, 1.45, 0.04, 0.96, '#0ea5e9', false, cam, 0.85, '#e0f2fe');
+          const lbl = project(s.gx, 1.62, s.gz, cam);
+          if (lbl) queueLabel('SOLAR +10kW', lbl.sx, lbl.sy, '#fde047', 'bold 10px sans-serif', lbl.depth, 1, 16);
+        } else if (s.type === 'turret') {
+          drawBox(s.gx, 0, s.gz, 0.95, 0.28, 0.95, '#1e293b', false, cam);
+          drawBox(s.gx, 0.28, s.gz, 0.45, 0.9, 0.45, '#334155', false, cam);
+          drawBox(s.gx, 1.18, s.gz, 0.56, 0.44, 0.76, on ? '#0891b2' : '#475569', false, cam, 1, on ? '#cffafe' : '#f43f5e');
+          drawBox(s.gx, 1.32, s.gz + 0.5, 0.14, 0.14, 0.55, on ? '#67e8f9' : '#64748b', on, cam);
+          const lbl = project(s.gx, 2.05, s.gz, cam);
+          if (lbl) queueLabel(on ? 'AUTO-TURRET' : 'TURRET [OFF]', lbl.sx, lbl.sy, on ? '#67e8f9' : '#fda4af', 'bold 10px sans-serif', lbl.depth, on ? 1 : 2, 16);
+        } else if (s.type === 'hydro') {
+          drawBox(s.gx, 0, s.gz, 1.4, 0.45, 1.05, '#1e293b', false, cam);
+          drawBox(s.gx, 0.45, s.gz, 1.18, 0.28, 0.82, '#166534', false, cam);
+          drawBox(s.gx, 0.45, s.gz, 1.32, 0.78, 0.96, on ? 'rgba(110,231,183,0.45)' : 'rgba(100,116,139,0.4)', false, cam, 0.55, on ? '#a7f3d0' : '#f43f5e');
+          const lbl = project(s.gx, 1.65, s.gz, cam);
+          if (lbl) {
+            const pct = Math.min(100, Math.round(((s.growTimer ?? 0) / HYDRO_INTERVAL) * 100));
+            queueLabel(on ? `HYDRO ${pct}%` : 'HYDRO [OFF]', lbl.sx, lbl.sy, on ? '#6ee7b7' : '#fda4af', 'bold 10px sans-serif', lbl.depth, 1, 16);
+          }
+        }
+      }
+
+      function drawDetailedNode(n, isHi, isUsed, cam) {
+        if (n.kind === 'nexus') {
+          const bob = 0.25 * Math.sin(simTime * 3.0);
+          drawBox(n.x, 0, n.z, 2.6, 0.4, 2.6, '#1e1b4b', isHi, cam, 0.98, '#e879f9');
+          drawBox(n.x, 0.4, n.z, 1.6, 0.25, 1.6, '#3b0764', false, cam, 0.96, '#f0abfc');
+          drawBox(n.x, 0.65, n.z, 0.65, 1.65, 0.65, '#a21caf', true, cam, 0.85, '#f5d0fe');
+          drawBox(n.x, 2.3 + bob, n.z, 1.08, 1.08, 1.08, '#f0abfc', true, cam, 0.96, '#ffffff');
+          drawBox(n.x, 3.55 - bob * 0.6, n.z, 0.48, 0.48, 0.48, '#ffffff', true, cam, 0.9, '#e879f9');
+          const lbl = project(n.x, 4.45, n.z, cam);
+          if (lbl) queueLabel(isHi ? '[E] SILENT CORE NEXUS' : 'SILENT CORE NEXUS', lbl.sx, lbl.sy, '#f5d0fe', 'bold 12px sans-serif', lbl.depth, 3, 30);
+          return;
+        }
+        if (n.kind === 'portal') {
+          const bob = 0.14 * Math.sin(simTime * 4.5);
+          drawBox(n.x - 0.85, 0, n.z, 0.36, 2.8, 0.52, '#1e293b', isHi, cam, 1, n.color);
+          drawBox(n.x + 0.85, 0, n.z, 0.36, 2.8, 0.52, '#1e293b', isHi, cam, 1, n.color);
+          drawBox(n.x, 2.75, n.z, 2.1, 0.36, 0.6, '#0f172a', isHi, cam, 1, n.color);
+          drawBox(n.x, 0.25 + bob * 0.5, n.z, 1.38, 2.35, 0.16, n.color, true, cam, 0.55, '#ffffff');
+        } else if (n.kind === 'relay') {
+          drawBox(n.x, 0, n.z, 0.9, 0.35, 0.9, '#1e293b', isHi, cam);
+          drawBox(n.x, 0.35, n.z, 0.2, 2.6, 0.2, '#94a3b8', false, cam);
+          const wave = Math.sin(simTime * 4.0) * 0.12;
+          drawBox(n.x + 0.58 + wave * 0.4, 2.1, n.z, 1.1, 0.7, 0.1, n.color, isHi, cam, 0.92, '#ffffff');
+        } else if (n.kind === 'discovery') {
+          const col = isUsed ? '#475569' : '#fbbf24';
+          drawBox(n.x, 0, n.z, 0.65, 0.35, 0.65, '#334155', isHi, cam);
+          drawBox(n.x, 0.35, n.z, 0.22, 1.65, 0.22, col, !isUsed, cam);
+          const spinBob = isUsed ? 0 : Math.sin(simTime * 4.2) * 0.15;
+          drawBox(n.x, 2.0 + spinBob, n.z, 0.52, 0.52, 0.52, col, !isUsed, cam, 0.95, '#ffffff');
+        } else {
+          // Clustered sci-fi resource wreck / supply crate / crystalline spire
+          const col = isUsed ? '#475569' : n.color;
+          drawBox(n.x, 0, n.z, n.w * 0.95, n.h * 0.72, n.w * 0.95, col, isHi, cam, 1, 'rgba(255,255,255,0.4)');
+          drawBox(n.x - n.w * 0.28, 0, n.z + n.w * 0.18, n.w * 0.45, n.h * 1.05, n.w * 0.45, '#334155', isHi, cam, 0.96, col);
+          drawBox(n.x + n.w * 0.24, 0, n.z - n.w * 0.16, n.w * 0.38, n.h * 0.55, n.w * 0.38, col, isHi, cam, 0.9);
+        }
+        const lbl = project(n.x, n.h + 0.65, n.z, cam);
+        if (lbl) {
+          const text = isUsed
+            ? (n.kind === 'discovery' ? 'Scanned' : 'Used (Locked)')
+            : (n.kind === 'resource' ? `${n.displayName} (${n.remaining})` : (n.shortLabel ?? n.label));
+          const pri = isHi ? 3 : (n.kind === 'portal' ? 3 : (n.kind === 'discovery' || n.kind === 'relay' ? 2 : 1));
+          const maxD = (n.kind === 'portal' || isHi) ? 26 : (n.kind === 'discovery' || n.kind === 'relay' ? 20 : 15);
+          queueLabel(
+            text,
+            lbl.sx,
+            lbl.sy,
+            isHi ? '#fef08a' : (isUsed ? '#94a3b8' : (n.kind === 'discovery' ? '#fde047' : '#f8fafc')),
+            isHi ? 'bold 11px sans-serif' : '11px sans-serif',
+            lbl.depth,
+            pri,
+            maxD,
+          );
+        }
+      }
+
+      function drawDetailedEnemy(en, cam) {
+        const foot = project(en.x, 0, en.z, cam);
+        if (!foot) return;
+        const unit = foot.scale;
+        const swing = Math.sin(simTime * (en.state === 'Chase' ? 9 : 4) + (en.phase || 0));
+
+        if (en.kind === 'boss') {
+          const enraged = en.hp <= en.maxHp * 0.5;
+          if (en.state === 'Charge') {
+            const pct = Math.min(1, (en.chargeTimer ?? 0) / BOSS_CHARGE_SEC);
+            drawGroundCircle(en.x, en.z, BOSS_SLAM_RADIUS, `rgba(244,63,94,${0.12 + pct * 0.25})`, '#fda4af', cam, true);
+            drawGroundCircle(en.x, en.z, BOSS_SLAM_RADIUS * pct, null, '#f43f5e', cam, false);
+          }
+          // Shadow
+          ctx.fillStyle = 'rgba(0,0,0,0.48)';
+          ctx.beginPath();
+          ctx.ellipse(foot.sx, foot.sy, unit * 0.95, unit * 0.26, 0, 0, Math.PI * 2);
+          ctx.fill();
+          // Legs
+          ctx.fillStyle = '#1e1b4b';
+          ctx.fillRect(foot.sx - unit * 0.52, foot.sy - unit * 1.1, unit * 0.36, unit * 1.1);
+          ctx.fillRect(foot.sx + unit * 0.16, foot.sy - unit * 1.1, unit * 0.36, unit * 1.1);
+          // Massive Armored Torso
+          const bodyCol = en.state === 'Charge' ? '#be123c' : (enraged ? '#701a75' : '#312e81');
+          ctx.fillStyle = bodyCol;
+          ctx.fillRect(foot.sx - unit * 0.78, foot.sy - unit * 2.55, unit * 1.56, unit * 1.52);
+          ctx.strokeStyle = enraged ? '#fde047' : '#e879f9';
+          ctx.lineWidth = Math.max(1.5, unit * 0.04);
+          ctx.strokeRect(foot.sx - unit * 0.78, foot.sy - unit * 2.55, unit * 1.56, unit * 1.52);
+          // Spiked Pauldrons & Heavy Gauntlets
+          for (const s of [-1, 1]) {
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(foot.sx + s * unit * 0.85 - unit * 0.28, foot.sy - unit * 2.7, unit * 0.56, unit * 0.62);
+            ctx.fillStyle = '#1e1b4b';
+            ctx.fillRect(foot.sx + s * unit * 0.98 - unit * 0.2, foot.sy - unit * 2.1 + s * swing * unit * 0.14, unit * 0.4, unit * 1.25);
+          }
+          // Horned Visor Crown
+          ctx.fillStyle = '#090d14';
+          ctx.fillRect(foot.sx - unit * 0.42, foot.sy - unit * 3.15, unit * 0.84, unit * 0.6);
+          ctx.fillStyle = enraged ? '#fde047' : '#f43f5e';
+          ctx.fillRect(foot.sx - unit * 0.28, foot.sy - unit * 2.9, unit * 0.56, unit * 0.14);
+          // Pulsing Weak-Point Core on chest
+          const pulse = 1 + Math.sin(simTime * 8) * 0.14;
+          ctx.fillStyle = '#f0abfc';
+          ctx.beginPath();
+          ctx.arc(foot.sx, foot.sy - unit * 1.8, unit * 0.34 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(foot.sx, foot.sy - unit * 1.8, unit * 0.16 * pulse, 0, Math.PI * 2);
+          ctx.fill();
+          const lbl = project(en.x, 3.65, en.z, cam);
+          if (lbl) queueLabel(en.state === 'Charge' ? 'COLOSSUS [SLAM!]' : 'COLOSSUS [BOSS]', lbl.sx, lbl.sy, en.state === 'Charge' ? '#fecdd3' : '#f5d0fe', 'bold 11px sans-serif', lbl.depth, 3, 28);
+          return;
+        }
+
+        // Articulated Infected or Ash Stalker
+        const isStalker = en.kind === 'stalker';
+        const bodyCol = isStalker
+          ? (en.state === 'Attack' ? '#e11d48' : (en.state === 'Chase' ? '#9333ea' : '#581c87'))
+          : (en.state === 'Attack' ? '#ef4444' : (en.state === 'Chase' ? '#ea580c' : '#65a30d'));
+        const eyeCol = isStalker ? '#fda4af' : '#fef08a';
+        const h = isStalker ? 1.5 : 1.75;
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.beginPath();
+        ctx.ellipse(foot.sx, foot.sy, unit * 0.34, unit * 0.1, 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Legs
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(foot.sx - unit * 0.18, foot.sy - unit * 0.65, unit * 0.12, unit * 0.65 + swing * unit * 0.08);
+        ctx.fillRect(foot.sx + unit * 0.06, foot.sy - unit * 0.65, unit * 0.12, unit * 0.65 - swing * unit * 0.08);
+        // Hunched Torso
+        ctx.fillStyle = bodyCol;
+        ctx.beginPath();
+        ctx.ellipse(foot.sx, foot.sy - unit * (h * 0.56), unit * (isStalker ? 0.25 : 0.3), unit * (isStalker ? 0.36 : 0.42), 0, 0, Math.PI * 2);
+        ctx.fill();
+        // Dorsal spines for Stalker / ragged arms for Infected
+        if (isStalker) {
+          ctx.fillStyle = '#fda4af';
+          for (const oy of [0.1, 0.28, 0.44]) {
+            ctx.beginPath();
+            ctx.moveTo(foot.sx, foot.sy - unit * (h * 0.58 + oy));
+            ctx.lineTo(foot.sx - unit * 0.12, foot.sy - unit * (h * 0.48 + oy));
+            ctx.lineTo(foot.sx + unit * 0.12, foot.sy - unit * (h * 0.48 + oy));
+            ctx.closePath();
+            ctx.fill();
+          }
+        }
+        // Clawed arms
+        for (const s of [-1, 1]) {
+          ctx.strokeStyle = bodyCol;
+          ctx.lineWidth = Math.max(2, unit * 0.09);
+          ctx.beginPath();
+          ctx.moveTo(foot.sx + s * unit * 0.24, foot.sy - unit * (h * 0.68));
+          ctx.lineTo(foot.sx + s * unit * 0.42, foot.sy - unit * (h * 0.42) + s * swing * unit * 0.14);
+          ctx.stroke();
+        }
+        // Head & glowing predator eyes
+        const hy = foot.sy - unit * (h * 0.88);
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(foot.sx, hy, unit * 0.21, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = eyeCol;
+        ctx.beginPath();
+        ctx.arc(foot.sx - unit * 0.075, hy, unit * 0.045, 0, Math.PI * 2);
+        ctx.arc(foot.sx + unit * 0.075, hy, unit * 0.045, 0, Math.PI * 2);
+        ctx.fill();
+        // Compact HP bar & label
+        const lbl = project(en.x, isStalker ? 2.05 : 2.25, en.z, cam);
+        if (lbl && lbl.depth < 22) {
+          const bw = 44;
+          ctx.fillStyle = 'rgba(0,0,0,0.65)';
+          ctx.fillRect(lbl.sx - bw * 0.5, lbl.sy - 8, bw, 6);
+          ctx.fillStyle = isStalker ? '#c084fc' : '#f43f5e';
+          ctx.fillRect(lbl.sx - bw * 0.5, lbl.sy - 8, bw * (en.hp / en.maxHp), 6);
+          const tag = isStalker
+            ? `${en.name === 'Convergence Sentinel' ? 'SENTINEL' : 'STALKER'} [${en.state}]`
+            : `INFECTED [${en.state}]`;
+          queueLabel(tag, lbl.sx, lbl.sy - 14, isStalker ? '#f5d0fe' : '#fef2f2', 'bold 10px sans-serif', lbl.depth, 2, 20);
+        }
+      }
+
       function render() {
         const W = canvas.width, H = canvas.height;
         const cam = getCamera();
@@ -2001,85 +2731,23 @@
 
         const drawables = [];
 
-        // Regional Landmark (Shelter Zero / Broken Metro Arch / Convergence Monoliths)
-        if (currentRegion === 'ashlands') {
-          drawables.push({
-            depth: Math.hypot(-cam.x, -11.5 - cam.z),
-            draw: () => {
-              drawBox(0, 0, -11.5, 6.2, 3.0, 3.6, '#334155', false, cam);
-              drawBox(0, 0, -9.6, 1.8, 2.2, 0.25, '#0f172a', false, cam);
-              const lbl = project(0, 3.55, -11.5, cam);
-              if (lbl) queueLabel('SHELTER ZERO', lbl.sx, lbl.sy, '#e2e8f0', 'bold 11px sans-serif', lbl.depth, 2, 28);
-            },
-          });
-        } else if (currentRegion === 'convergence') {
-          drawables.push({
-            depth: Math.hypot(-cam.x, -11.8 - cam.z),
-            draw: () => {
-              const pulseY = 0.28 * Math.sin(simTime * 2.2);
-              drawBox(-5.2, 0, -11.2, 1.2, 5.4, 1.2, '#1e1033', false, cam, 1, '#e879f9');
-              drawBox(5.2, 0, -11.2, 1.2, 5.4, 1.2, '#1e1033', false, cam, 1, '#e879f9');
-              drawBox(0, 4.9 + pulseY, -11.2, 11.4, 0.55, 0.85, '#3b0764', true, cam, 0.92, '#f5d0fe');
-              drawBox(-2.9, 1.2 - pulseY, -10.8, 0.65, 2.6, 0.65, '#701a75', false, cam, 0.85, '#f0abfc');
-              drawBox(2.9, 1.2 + pulseY, -10.8, 0.65, 2.6, 0.65, '#701a75', false, cam, 0.85, '#f0abfc');
-              const lbl = project(0, 6.2, -11.2, cam);
-              if (lbl) queueLabel('THE CONVERGENCE', lbl.sx, lbl.sy, '#f5d0fe', 'bold 12px sans-serif', lbl.depth, 2, 32);
-            },
-          });
-        } else {
-          drawables.push({
-            depth: Math.hypot(-cam.x, -10.5 - cam.z),
-            draw: () => {
-              drawBox(-5.5, 0, -10.5, 1.8, 4.2, 1.8, '#1e293b', false, cam, 1, '#22d3ee');
-              drawBox(5.5, 0, -10.5, 1.8, 4.2, 1.8, '#1e293b', false, cam, 1, '#22d3ee');
-              drawBox(0, 3.6, -10.5, 12.8, 0.8, 1.6, '#0f172a', false, cam, 1, '#38bdf8');
-              const lbl = project(0, 4.8, -10.5, cam);
-              if (lbl) queueLabel('BROKEN METRO — SECTOR 4', lbl.sx, lbl.sy, '#67e8f9', 'bold 11px sans-serif', lbl.depth, 2, 30);
-            },
-          });
-        }
+        // Regional Landmark (Shelter Zero Bunker / Broken Metro Dungeon / Convergence Sanctum)
+        drawables.push({
+          depth: Math.hypot(-cam.x, -11.5 - cam.z),
+          draw: () => drawDetailedLandmark(currentRegion, cam),
+        });
 
-        // Placed walls and shield emitters (current region only)
+        // Placed walls, shields, solar arrays, auto-turrets & hydroponics (current region only)
         for (const s of structures) {
           if ((s.region ?? 'ashlands') !== currentRegion) continue;
           if (s.type === 'floor') continue;
           drawables.push({
             depth: Math.hypot(s.gx - cam.x, s.gz - cam.z),
-            draw: () => {
-              if (s.type === 'wall') {
-                const w = s.axis === 'x' ? 2.0 : 0.28;
-                const d = s.axis === 'x' ? 0.28 : 2.0;
-                drawBox(s.gx, 0, s.gz, w, 2.2, d, '#475569', false, cam, 1, 'rgba(148,163,184,0.6)');
-              } else if (s.type === 'shield') {
-                const on = getPowerGrid().powered;
-                drawBox(s.gx, 0, s.gz, 0.75, 1.9, 0.75, on ? '#06b6d4' : '#475569', false, cam, 1, on ? '#a5f3fc' : '#f43f5e');
-                const lbl = project(s.gx, 2.4, s.gz, cam);
-                if (lbl) queueLabel(on ? 'CALAMITY SHIELD' : 'SHIELD [NO POWER]', lbl.sx, lbl.sy, on ? '#67e8f9' : '#fda4af', 'bold 11px sans-serif', lbl.depth, on ? 1 : 2, 18);
-              } else if (s.type === 'solar') {
-                drawBox(s.gx, 0, s.gz, 0.25, 1.0, 0.25, '#475569', false, cam);
-                drawBox(s.gx, 1.0, s.gz, 1.5, 0.14, 1.1, '#0284c7', false, cam, 1, '#fde047');
-                const lbl = project(s.gx, 1.55, s.gz, cam);
-                if (lbl) queueLabel('SOLAR +10kW', lbl.sx, lbl.sy, '#fde047', 'bold 10px sans-serif', lbl.depth, 1, 16);
-              } else if (s.type === 'turret') {
-                const on = getPowerGrid().powered;
-                drawBox(s.gx, 0, s.gz, 0.6, 1.15, 0.6, '#334155', false, cam);
-                drawBox(s.gx, 1.15, s.gz, 0.42, 0.42, 0.68, on ? '#22d3ee' : '#64748b', false, cam, 1, on ? '#cffafe' : '#f43f5e');
-                const lbl = project(s.gx, 2.0, s.gz, cam);
-                if (lbl) queueLabel(on ? 'AUTO-TURRET' : 'TURRET [OFF]', lbl.sx, lbl.sy, on ? '#67e8f9' : '#fda4af', 'bold 10px sans-serif', lbl.depth, on ? 1 : 2, 16);
-              } else if (s.type === 'hydro') {
-                const on = getPowerGrid().powered;
-                drawBox(s.gx, 0, s.gz, 1.25, 1.1, 0.95, on ? '#10b981' : '#475569', false, cam, 0.92, on ? '#a7f3d0' : '#f43f5e');
-                const lbl = project(s.gx, 1.55, s.gz, cam);
-                if (lbl) {
-                  const pct = Math.min(100, Math.round(((s.growTimer ?? 0) / HYDRO_INTERVAL) * 100));
-                  queueLabel(on ? `HYDRO ${pct}%` : 'HYDRO [OFF]', lbl.sx, lbl.sy, on ? '#6ee7b7' : '#fda4af', 'bold 10px sans-serif', lbl.depth, 1, 16);
-                }
-              }
-            },
+            draw: () => drawDetailedStructure(s, cam),
           });
         }
 
-        // World resource nodes, beacons, portals & Silent Core Nexus
+        // World resource nodes, beacons, relays, portals & Silent Core Nexus
         for (const n of nodes) {
           drawables.push({
             depth: Math.hypot(n.x - cam.x, n.z - cam.z),
@@ -2091,38 +2759,7 @@
               }
               const isUsed = n.singleUse && n.used;
               const isHi = currentTarget === n;
-              if (n.kind === 'nexus') {
-                const bob = 0.25 * Math.sin(simTime * 3.0);
-                // Pedestal base
-                drawBox(n.x, 0, n.z, 2.2, 0.45, 2.2, '#1e1b4b', isHi, cam, 0.98, '#e879f9');
-                // Inner glowing pillar
-                drawBox(n.x, 0.45, n.z, 0.65, 1.85, 0.65, '#a21caf', true, cam, 0.85, '#f5d0fe');
-                // Floating cosmic crystal core
-                drawBox(n.x, 2.25 + bob, n.z, 1.05, 1.05, 1.05, '#f0abfc', true, cam, 0.96, '#ffffff');
-                drawBox(n.x, 3.45 - bob * 0.6, n.z, 0.48, 0.48, 0.48, '#ffffff', true, cam, 0.9, '#e879f9');
-                const lbl = project(n.x, 4.35, n.z, cam);
-                if (lbl) queueLabel(isHi ? '[E] SILENT CORE NEXUS' : 'SILENT CORE NEXUS', lbl.sx, lbl.sy, '#f5d0fe', 'bold 12px sans-serif', lbl.depth, 3, 30);
-                return;
-              }
-              drawBox(n.x, 0, n.z, n.w, n.h, n.w, isUsed ? '#475569' : n.color, isHi, cam);
-              const lbl = project(n.x, n.h + 0.48, n.z, cam);
-              if (lbl) {
-                const text = isUsed
-                  ? (n.kind === 'discovery' ? 'Scanned' : 'Used (Locked)')
-                  : (n.kind === 'resource' ? `${n.displayName} (${n.remaining})` : (n.shortLabel ?? n.label));
-                const pri = isHi ? 3 : (n.kind === 'portal' ? 3 : (n.kind === 'discovery' || n.kind === 'relay' ? 2 : 1));
-                const maxD = (n.kind === 'portal' || isHi) ? 26 : (n.kind === 'discovery' || n.kind === 'relay' ? 20 : 15);
-                queueLabel(
-                  text,
-                  lbl.sx,
-                  lbl.sy,
-                  isHi ? '#fef08a' : (isUsed ? '#94a3b8' : (n.kind === 'discovery' ? '#fde047' : '#f8fafc')),
-                  isHi ? 'bold 11px sans-serif' : '11px sans-serif',
-                  lbl.depth,
-                  pri,
-                  maxD,
-                );
-              }
+              drawDetailedNode(n, isHi, isUsed, cam);
             },
           });
         }
@@ -2159,50 +2796,7 @@
           if (en.state === 'Dead') continue;
           drawables.push({
             depth: Math.hypot(en.x - cam.x, en.z - cam.z),
-            draw: () => {
-              if (en.kind === 'boss') {
-                const enraged = en.hp <= en.maxHp * 0.5;
-                if (en.state === 'Charge') {
-                  const pct = Math.min(1, (en.chargeTimer ?? 0) / BOSS_CHARGE_SEC);
-                  drawGroundCircle(en.x, en.z, BOSS_SLAM_RADIUS, `rgba(244,63,94,${0.12 + pct * 0.25})`, '#fda4af', cam, true);
-                  drawGroundCircle(en.x, en.z, BOSS_SLAM_RADIUS * pct, null, '#f43f5e', cam, false);
-                }
-                const bodyCol = en.state === 'Charge' ? '#be123c' : (enraged ? '#701a75' : '#312e81');
-                drawBox(en.x, 0, en.z, 1.65, 2.4, 1.2, bodyCol, en.state === 'Charge', cam, 1, enraged ? '#fde047' : '#e879f9');
-                // Weak-point Calamity Core on chest
-                drawBox(en.x, 1.25, en.z + 0.35, 0.58, 0.58, 0.58, '#f0abfc', true, cam, 0.95, '#ffffff');
-                // Head crown
-                drawBox(en.x, 2.4, en.z, 0.85, 0.72, 0.82, '#0f172a', false, cam, 1, '#e879f9');
-                const lbl = project(en.x, 3.65, en.z, cam);
-                if (lbl) queueLabel(en.state === 'Charge' ? 'COLOSSUS [SLAM!]' : 'COLOSSUS [BOSS]', lbl.sx, lbl.sy, en.state === 'Charge' ? '#fecdd3' : '#f5d0fe', 'bold 11px sans-serif', lbl.depth, 3, 28);
-              } else if (en.kind === 'stalker') {
-                const col = en.state === 'Attack' ? '#e11d48' : (en.state === 'Chase' ? '#9333ea' : '#581c87');
-                drawBox(en.x, 0, en.z, 0.56, 1.35, 0.65, col, en.state === 'Attack', cam, 1, '#fda4af');
-                drawBox(en.x, 1.35, en.z, 0.34, 0.3, 0.42, '#090d14', false, cam, 1, '#fb7185');
-                const lbl = project(en.x, 2.05, en.z, cam);
-                if (lbl && lbl.depth < 22) {
-                  const bw = 44;
-                  ctx.fillStyle = 'rgba(0,0,0,0.65)';
-                  ctx.fillRect(lbl.sx - bw * 0.5, lbl.sy - 8, bw, 6);
-                  ctx.fillStyle = '#c084fc';
-                  ctx.fillRect(lbl.sx - bw * 0.5, lbl.sy - 8, bw * (en.hp / en.maxHp), 6);
-                  queueLabel(`${en.name === 'Convergence Sentinel' ? 'SENTINEL' : 'STALKER'} [${en.state}]`, lbl.sx, lbl.sy - 14, '#f5d0fe', 'bold 10px sans-serif', lbl.depth, 2, 20);
-                }
-              } else {
-                const col = en.state === 'Attack' ? '#ef4444' : (en.state === 'Chase' ? '#f97316' : '#84cc16');
-                drawBox(en.x, 0, en.z, 0.72, 1.5, 0.55, col, en.state === 'Attack', cam, 1, '#fee2e2');
-                drawBox(en.x, 1.5, en.z, 0.42, 0.42, 0.42, '#1f2937', false, cam, 1, col);
-                const lbl = project(en.x, 2.25, en.z, cam);
-                if (lbl && lbl.depth < 22) {
-                  const bw = 44;
-                  ctx.fillStyle = 'rgba(0,0,0,0.65)';
-                  ctx.fillRect(lbl.sx - bw * 0.5, lbl.sy - 8, bw, 6);
-                  ctx.fillStyle = '#f43f5e';
-                  ctx.fillRect(lbl.sx - bw * 0.5, lbl.sy - 8, bw * (en.hp / en.maxHp), 6);
-                  queueLabel(`INFECTED [${en.state}]`, lbl.sx, lbl.sy - 14, '#fef2f2', 'bold 10px sans-serif', lbl.depth, 2, 20);
-                }
-              }
-            },
+            draw: () => drawDetailedEnemy(en, cam),
           });
         }
 
@@ -2214,8 +2808,23 @@
           drawables.push({
             depth: Math.hypot(peer.x - cam.x, peer.z - cam.z),
             draw: () => {
-              drawBox(peer.x, peer.y, peer.z, 0.54, 1.35, 0.42, col, false, cam, 0.92, '#ffffff');
-              drawBox(peer.x, peer.y + 1.35, peer.z, 0.36, 0.36, 0.36, '#e0f2fe', false, cam, 0.95, col);
+              const foot = project(peer.x, peer.y, peer.z, cam);
+              if (foot) {
+                const prof = peer.avatar || {
+                  style: 'anime',
+                  skin: '#f1c7a5',
+                  hairColor: '#1e293b',
+                  hairStyle: 'hood',
+                  armorColor: col,
+                  eyeColor: col,
+                };
+                drawHumanoid2D(ctx, foot.sx, foot.sy, foot.scale, prof, null, {
+                  stride: simTime * 3.2,
+                  backView: false,
+                  capeColor: col,
+                  phase: peer.x + peer.z,
+                });
+              }
               const lbl = project(peer.x, peer.y + 2.15, peer.z, cam);
               if (lbl) queueLabel(`${peer.name} [CO-OP]`, lbl.sx, lbl.sy, col, 'bold 10px sans-serif', lbl.depth, 3, 28);
             },
@@ -2237,13 +2846,18 @@
           });
         }
 
-        // Survivor pawn
+        // Customizable Survivor Pawn (Anime Sci-Fi / Human Tactical + local cape & hair)
         drawables.push({
           depth: Math.hypot(player.x - cam.x, player.z - cam.z),
           draw: () => {
-            drawBox(player.x, player.y, player.z, 0.55, 1.35, 0.42, '#475569', false, cam);
-            drawBox(player.x, player.y + 1.35, player.z, 0.36, 0.36, 0.36, '#cbd5e1', false, cam);
-            drawBox(player.x - Math.sin(player.yaw) * 0.25, player.y + 0.85, player.z - Math.cos(player.yaw) * 0.25, 0.28, 0.45, 0.14, '#0ea5e9', false, cam);
+            const foot = project(player.x, player.y, player.z, cam);
+            if (foot) {
+              drawHumanoid2D(ctx, foot.sx, foot.sy, foot.scale, avatarProfile, avatarPhotoImg, {
+                stride: walkPhase,
+                backView: true,
+                capeColor: getActiveFaction().color,
+              });
+            }
           },
         });
 
@@ -2555,6 +3169,7 @@
             const rx = -fz, rz = fx;
             player.x = Math.max(-16, Math.min(16, player.x + (fx * moveF + rx * moveR) * speed * dt));
             player.z = Math.max(-10, Math.min(16, player.z + (fz * moveF + rz * moveR) * speed * dt));
+            walkPhase += dt * (sprinting ? 13 : 9);
             if (sprinting) player.stamina = Math.max(0, player.stamina - 22 * dt);
           }
 
@@ -2748,12 +3363,21 @@
         currentTarget = findTarget();
         syncHud();
         render();
+        if (avatarModalOpen) renderAvatarPreview();
         requestAnimationFrame(step);
       }
 
       // Input handlers
       window.addEventListener('keydown', (e) => {
-        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (avatarModalOpen) {
+          if (e.code === 'Escape') {
+            document.getElementById('avatarOverlay').classList.add('hidden');
+            avatarModalOpen = false;
+            saveAvatar();
+          }
+          return;
+        }
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'SELECT')) return;
         if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
         keys.add(e.code);
         if (e.code === 'KeyE' && !e.repeat) tryInteract();
@@ -2850,6 +3474,49 @@
         btn.addEventListener('click', () => sendSquadChat(btn.dataset.radio));
       }
 
+      // Character & Identity Creator (Anime / Human + Local Face Photo)
+      document.getElementById('avatarBtn').addEventListener('click', openAvatarModal);
+      document.getElementById('avatarCloseBtn').addEventListener('click', () => {
+        document.getElementById('avatarOverlay').classList.add('hidden');
+        avatarModalOpen = false;
+        saveAvatar();
+        showToast(`Avatar saved: ${localPeerName}`);
+      });
+      document.getElementById('avatarNameInput').addEventListener('input', (e) => {
+        localPeerName = (e.target.value || '').trim().slice(0, 18) || 'Runner';
+        saveAvatar();
+        renderAvatarPreview();
+      });
+      for (const btn of document.querySelectorAll('.avatarStyleBtn')) {
+        btn.addEventListener('click', () => {
+          avatarProfile.style = btn.dataset.style === 'human' ? 'human' : 'anime';
+          for (const b of document.querySelectorAll('.avatarStyleBtn')) {
+            b.style.borderColor = b.dataset.style === avatarProfile.style ? '#f0abfc' : 'rgba(255,255,255,0.2)';
+            b.style.color = b.dataset.style === avatarProfile.style ? '#f5d0fe' : '#cbd5e1';
+          }
+          saveAvatar();
+          renderAvatarPreview();
+        });
+      }
+      document.getElementById('avatarHairStyle').addEventListener('change', (e) => {
+        avatarProfile.hairStyle = e.target.value;
+        saveAvatar();
+        renderAvatarPreview();
+      });
+      document.getElementById('avatarPhotoInput').addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (f) handleAvatarPhotoFile(f);
+        e.target.value = '';
+      });
+      document.getElementById('avatarClearPhotoBtn').addEventListener('click', () => {
+        avatarProfile.photoDataUrl = '';
+        avatarPhotoImg = null;
+        saveAvatar();
+        renderAvatarPreview();
+        showToast('Face photo cleared.');
+      });
+
+      loadAvatar();
       initWorld();
       requestAnimationFrame(step);
     })();

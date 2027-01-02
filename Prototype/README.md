@@ -20,8 +20,21 @@ Double-click `index.html` in Chrome, Edge, or Firefox (no server or internet req
 | **API: Offline / LIVE** | Optional sync to `http://localhost:3000/api` (dev-login, Bearer auth, vitals `PATCH`, storm `world-events`, discovery unlocks, **Redis shard presence**) |
 | **Co-op: N** | Live survivor presence: **open 2+ tabs** for instant offline multi-tab co-op (`BroadcastChannel`, incl. Territory Relay, **Storm**, **`[P]` Ping Beacon**, & **Squad Comms** sync), or enable **API: LIVE** for Redis-backed cross-client presence |
 | **`P` / Comms** | Drop a **10 s tactical Ping Beacon** (`[P]`) or send **Squad Comms** / quick radio presets below the Server Authority Log |
+| **`Avatar` button** | Open **Character & Identity Creator** (**Anime Sci-Fi** / **Human Tactical**, 5 hair styles, 22 color swatches, Callsign, & **local Face Photo upload**) |
 
-## World Features (`Phase 13–17`)
+## World Features (`Phase 13–29`)
+- **Character & Identity Creator (`Phase 29`)**:
+  - Click **`Avatar`** in the header to customize your survivor with a live animated preview canvas (`#avatarPreviewCanvas`).
+  - Switch between **Anime Sci-Fi** (expressive anime eyes, highlights, blush/smile) and **Human Tactical** (sleek holographic visor & tactical brow), choose **5 hair styles** (`Anime Spiky`, `Sleek Bob`, `Long Ponytail`, `Ranger Hood`, `Tactical Buzz`), customize **Skin Tone / Hair Color / Armor Suit / Eyes & Visor**, and set your **Callsign**.
+  - **Upload Face Photo**: crop/resize your own face photo locally to a `96×96` JPEG inside `localStorage` (**never uploaded to any server**). Non-photo avatar traits sync live to nearby co-op tabs via `BroadcastChannel`.
+- **Detailed Buildings, Dungeons, Enemies & Props (`Phase 29`)**:
+  - **Articulated Characters & Enemies**: Flowing faction cape, armor chestplate, shoulder pauldrons, backpack thrusters, walking stride, held Pulse Pistol, `Infected` & `Ash Stalker` silhouettes, and the towering **`Ashlands Colossus`** World Boss (spiked pauldrons, horned visor crown, pulsing chest core).
+  - **Regional Landmarks & Dungeons**: Multi-tier **`Shelter Zero Bunker`** (airlock blast door, O2/fuel tanks, blinking comms mast), **`Broken Metro — Sector 4`** (3 ribbed vaulted tunnel arches, hazard yellow strips, hanging cyan lamps), and **`The Convergence Sanctum`** (stepped dais, 4 hovering rune monoliths, cosmic **`Silent Core Nexus`**).
+  - **Upgradeable Structures & Props**: Multi-part reinforced walls, rotating-core Calamity Shields, tilted solar arrays, twin-barrel auto-turrets, illuminated hydroponics pods, clustered resource wrecks, waving Relay flags, stargate portals, and beacon masts.
+- **Full 3D Rigged Character Upgrade Path (UE 5.5 & Godot 4)**:
+  - **Realistic Human Characters**: Create/scan your face in **MetaHuman Creator** (UE 5.5 native) or **Character Creator / Ready Player Me** (`.fbx`/`.glb` for Godot 4).
+  - **Anime Characters**: Sculpt free custom anime avatars in **VRoid Studio**, export `.vrm`, and import via **VRM4U** (UE 5.5) or **godot-vrm** (Godot 4).
+  - **Buildings, Dungeons & Props**: Generate textured `.glb`/`.fbx` meshes via **Meshy** / **Quixel Megascans** / **Blender** and swap into `Content/` (UE 5.5) or `Clients/Godot4/assets/`.
 - **Living Settlements Power Grid**: Shelter Zero provides **`+6 kW`** baseline; each **Solar Panel** adds **`+10 kW`**. **Calamity Shields** (`-4 kW`), **Auto-Turrets** (`-3 kW`, `9.5 m` auto-fire), and **Hydroponics Pods** (`-2 kW`, `+1 Ration / 25 s`) run only while grid power balance is `>= 0` (brownout pauses automation & shields until you add Solar!).
 - **Tactical Ashlands Radar Minimap** (bottom-right of canvas): tracks player cone, resources, **gold pulsing Discovery Beacons**, `Infected` enemies, Crimson Anomaly, placed walls/floors, solar panels, turrets, hydroponics, and Calamity Shield rings.
 - **Enemies & World Boss (`Phase 15`)**:
