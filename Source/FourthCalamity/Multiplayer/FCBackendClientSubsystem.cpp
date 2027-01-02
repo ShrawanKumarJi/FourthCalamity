@@ -138,19 +138,52 @@ void UFCBackendClientSubsystem::ClaimTerritory(
 	SendJson(TEXT("POST"), TEXT("/territories/claim"), Payload, OnTerritoryResponse);
 }
 
+void UFCBackendClientSubsystem::SendPresence(
+	const FString& ShardId,
+	const FString& CharacterId,
+	const FString& DisplayName,
+	const FString& RegionId,
+	const FString& FactionId,
+	const FVector& Position)
+{
+	TSharedRef<FJsonObject> Payload = MakeShared<FJsonObject>();
+	Payload->SetStringField(TEXT("characterId"), CharacterId);
+	Payload->SetStringField(TEXT("displayName"), DisplayName);
+	Payload->SetStringField(TEXT("regionId"), RegionId);
+	Payload->SetStringField(TEXT("factionId"), FactionId);
+	Payload->SetNumberField(TEXT("x"), Position.X);
+	Payload->SetNumberField(TEXT("y"), Position.Y);
+	Payload->SetNumberField(TEXT("z"), Position.Z);
+
+	const FString Path = FString::Printf(TEXT("/shards/%s/presence"), *ShardId);
+	SendJson(TEXT("POST"), Path, Payload, OnPresenceResponse);
+}
+
+void UFCBackendClientSubsystem::FetchPresence(const FString& ShardId, const FString& RegionId)
+{
+	const FString Path = RegionId.IsEmpty()
+		? FString::Printf(TEXT("/shards/%s/presence"), *ShardId)
+		: FString::Printf(TEXT("/shards/%s/presence?regionId=%s"), *ShardId, *RegionId);
+	SendJson(TEXT("GET"), Path, MakeShared<FJsonObject>(), OnPresenceResponse);
+}
+
 void UFCBackendClientSubsystem::SendJson(
 	const FString& Verb,
 	const FString& RelativePath,
 	const TSharedRef<FJsonObject>& JsonBody,
 	FFCOnBackendResponse& CallbackEvent)
 {
+	const bool bHasBody = !Verb.Equals(TEXT("GET"), ESearchCase::IgnoreCase);
 	FString BodyString;
-	const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&BodyString);
-	if (!FJsonSerializer::Serialize(JsonBody, Writer))
+	if (bHasBody)
 	{
-		UE_LOG(LogFourthCalamity, Error, TEXT("Failed to serialize JSON payload for '%s'."), *RelativePath);
-		CallbackEvent.Broadcast(false, TEXT("JSON serialization failed."));
-		return;
+		const TSharedRef<TJsonWriter<>> Writer = TJsonWriterFactory<>::Create(&BodyString);
+		if (!FJsonSerializer::Serialize(JsonBody, Writer))
+		{
+			UE_LOG(LogFourthCalamity, Error, TEXT("Failed to serialize JSON payload for '%s'."), *RelativePath);
+			CallbackEvent.Broadcast(false, TEXT("JSON serialization failed."));
+			return;
+		}
 	}
 
 	const FString Url = BackendBaseUrl + RelativePath;
@@ -166,7 +199,10 @@ void UFCBackendClientSubsystem::SendJson(
 	{
 		Request->SetHeader(TEXT("Authorization"), FString::Printf(TEXT("Bearer %s"), *SessionToken));
 	}
-	Request->SetContentAsString(BodyString);
+	if (bHasBody)
+	{
+		Request->SetContentAsString(BodyString);
+	}
 
 	TWeakObjectPtr<UFCBackendClientSubsystem> WeakThis(this);
 	FFCOnBackendResponse* EventPtr = &CallbackEvent;

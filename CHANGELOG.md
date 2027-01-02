@@ -104,3 +104,5 @@ All notable changes merged into `main` on [ShrawanKumarJi/FourthCalamity](https:
 - **PR #25 (Phase 25 Squad Quick-Comms & Godot Live Presence Loop):**
   - Added **Squad Quick-Comms** (`#chatInput`, `#chatSendBtn`, `Enter` submit, and 3 quick radio presets) under Server Authority Log in `Prototype/index.html`, broadcast across `BroadcastChannel` co-op tabs with `INPUT`/`TEXTAREA` hotkey guard
   - Wired `backend.send_presence()`, `backend.fetch_presence()`, and `_peer_count` (`Co-op %d` HUD readout) into `Clients/Godot4/scripts/player_controller.gd` on `[O]` sync
+- **PR #26 (Phase 26 UE 5.5 Redis Shard Presence — Full 3-Client Parity):**
+  - Added `SendPresence()`, `FetchPresence()`, and `OnPresenceResponse` (plus body-less `GET` handling in `SendJson()`) to `UFCBackendClientSubsystem` so UE 5.5 joins the same Redis presence pool as the browser prototype and Godot 4 client
